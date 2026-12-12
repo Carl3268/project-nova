@@ -1,0 +1,7 @@
+../du-lieu/test/nen_trong/fond-75.jpg
+../du-lieu/test/lon_nuoc_ngot/trashnet-metal163.jpg
+../du-lieu/test/nen_trong/fond-76.jpg
+../du-lieu/test/giay/trashnet-paper83.jpg
+../du-lieu/test/nen_trong/fond-77.jpg
+../du-lieu/test/vo_bim_bim/trashnet-trash114.jpg
+../du-lieu/test/nen_trong/fond-78.jpg

@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: MIT
+#include "sorter.hpp"
+#include <iostream>
+#include <limits>
+#include <sstream>
+#include <stdexcept>
+
+namespace {
+void check(bool ok, const char *why) {
+    if (!ok)
+        throw std::runtime_error(why);
+}
+template <class F> void rejected(F f) {
+    bool failed = false;
+    try {
+        f();
+    } catch (const std::exception &) {
+        failed = true;
+    }
+    check(failed, "Expected rejection");
+}
+Routes parse(const char *labels, const char *bins = "0 empty\n1 can\n2 paper\n3 bag\n") {
+    std::istringstream l(labels), b(bins);
+    return Routes::read(l, b);
+}
+} // namespace
+
+int main() {
+    try {
+        auto r = parse("\xEF\xBB\xBF"
+                       "0 bag\r\n1 empty\r\n2 paper\r\n3 can\r\n");
+        auto s = r.reorder({.9f, .05f, .03f, .02f});
+        check(strongest(s).bin == 3, "Map by name even if label order changes");
+        check(parse("bag\npaper\ncan\nempty").output_to_bin[0] == 3, "Plain text labels");
+        rejected([] { parse("0 bag\n2 empty\n1 paper\n3 can"); });
+        rejected([] { parse("bag\nbag\npaper\ncan"); });
+        rejected([] { parse("bag\npaper\ncan\nother"); });
+        rejected([] { parse("bag\npaper\ncan\nempty", "0 empty\n1 can\n1 paper\n3 bag"); });
+        rejected([&] { r.reorder({0, 1, 0, std::numeric_limits<float>::quiet_NaN()}); });
+        rejected([&] { r.reorder({.1f, .1f, .1f, .1f}); });
+        rejected([] { Gate invalid(.5f, 2, 2); });
+        Gate gate(.85f, 3, 2);
+        for (int i = 0; i < 5; ++i)
+            check(!gate.observe({1, .99f}), "Start with clear tray");
+        gate.observe({0, .9f});
+        gate.observe({0, .82f});
+        gate.observe({0, .92f});
+        check(!gate.armed(), "Weak empty frame resets streak");
+        gate.observe({0, .91f});
+        check(gate.armed(), "Armed after two good empty frames");
+        gate.observe({2, .99f});
+        gate.observe({2, .99f});
+        gate.observe({3, .99f});
+        gate.observe({3, .8f});
+        check(!gate.observe({3, .85f}) && !gate.observe({3, .90f}), "Object needs complete streak");
+        check(gate.observe({3, .99f}) == 3, "Third confident frame sends bin 3");
+        for (int i = 0; i < 12; ++i)
+            check(!gate.observe({3, .99f}), "Same item sent repeatedly");
+        gate.observe({0, .99f});
+        gate.observe({1, .99f});
+        gate.observe({0, .99f});
+        check(!gate.armed(), "Interrupted empty streak");
+        gate.observe({0, .99f});
+        gate.observe({1, .9f});
+        gate.observe({1, .9f});
+        check(gate.observe({1, .9f}) == 1, "New item after clearing");
+        std::cout << "Routing, score validation and debounce passed.\n";
+        return 0;
+    } catch (const std::exception &e) {
+        std::cerr << e.what() << "\n";
+        return 1;
+    }
+}

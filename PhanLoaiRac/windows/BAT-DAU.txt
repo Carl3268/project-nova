@@ -1,0 +1,24 @@
+PHÂN LOẠI RÁC BẰNG WEBCAM · BẢN 1.1 · WINDOWS X64
+
+Giải nén toàn bộ thư mục. Nhấp đúp Chay.cmd. Bản này đã có chương trình C++, mô hình, thư viện CPU và ảnh mẫu.
+
+  1  Xem demo. Ba ảnh vật lần lượt đi vào ba thùng mô phỏng. Chế độ này chạy cả khi máy chưa mở camera.
+  2  Mở webcam. Để khay trống tới khi màn hình hiện “Dat mot vat vao khay”. Đưa một vật vào giữa ô xanh, rút tay ra, giữ yên. Lấy vật ra và chờ khay trống trước lượt kế tiếp. Bấm Q hoặc Esc để thoát.
+  3  Đánh giá mô hình trên 56 ảnh cũ và 52 ảnh mới. Số lần gạt vật thật cần đo riêng với chính bộ khay của lớp.
+
+Trong cmd.exe, từ thư mục chứa Chay.cmd có thể gõ trực tiếp
+
+  Chay.cmd --demo
+  Chay.cmd --camera 1
+  Chay.cmd --eval du-lieu/test-moi --csv > ket-qua.csv
+
+Tệp CSV có tên ảnh, nhãn thật, dự đoán, điểm, cờ đạt ngưỡng và cờ đúng. Mở bằng Excel qua Data → From Text/CSV và chọn dấu phẩy. Ghi báo cáo vào tên tệp mới để giữ báo cáo cũ.
+
+Nếu Windows báo thiếu MSVCP140.dll, VCRUNTIME140.dll hoặc VCRUNTIME140_1.dll, cài Microsoft Visual C++ Redistributable x64 từ Microsoft rồi mở lại. Có thể cần nhờ quản trị viên của trường cài thành phần này.
+https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist/
+
+Nếu chưa mở được camera, đóng Meet và tab Preview của Teachable Machine. Kiểm tra Settings → Privacy & security → Camera và cho phép desktop apps truy cập. Thử chỉ số camera 1 nếu laptop có nhiều thiết bị.
+
+Để gạt vật thật, xem README của bộ mã nguồn, nạp firmware và thử cơ khí không tải trước. Sau đó mới chạy ví dụ Chay.cmd --camera 0 --port COM3, thay COM3 bằng cổng của bo. Tất cả các lựa chọn trong menu đều mô phỏng.
+
+Giữ nguyên các thư mục bin, model, du-lieu, licenses và tệp NOTICE.md khi chép sang máy khác. Để sửa hoặc tự biên dịch, dùng bộ PhanLoaiRac_CPP.zip. Ảnh mẫu và trọng số có ghi công cùng giấy phép kèm theo.

@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+execute_process(COMMAND "${APP}" --eval du-lieu/test-moi --csv WORKING_DIRECTORY "${ROOT}"
+                RESULT_VARIABLE status OUTPUT_VARIABLE csv ERROR_VARIABLE diagnostics)
+if(NOT status EQUAL 0)
+  message(FATAL_ERROR "Evaluation failed: ${diagnostics}")
+endif()
+string(REPLACE "\r" "" csv "${csv}")
+string(REGEX MATCHALL "[^\n]+" rows "${csv}")
+list(POP_FRONT rows header)
+list(LENGTH rows count)
+if(NOT header STREQUAL "tep,nhan_that,du_doan,diem,dat_nguong,dung" OR NOT count EQUAL 52)
+  message(FATAL_ERROR "Incomplete CSV report (${count} images)")
+endif()
+foreach(row IN LISTS rows)
+  if(NOT row MATCHES "^\"[^\"]+[.]jpg\",\"[^\"]+\",\"[^\"]+\",[01]\\.[0-9]+,[01],[01]$")
+    message(FATAL_ERROR "Malformed CSV row: ${row}")
+  endif()
+endforeach()

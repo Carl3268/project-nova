@@ -1,0 +1,4 @@
+0 lon_nuoc_ngot
+1 giay
+2 vo_bim_bim
+3 nen_trong

@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+#include <chrono>
+#include <memory>
+#include <string>
+
+class Board {
+  public:
+    explicit Board(const std::string &port);
+    ~Board();
+    Board(const Board &) = delete;
+    Board &operator=(const Board &) = delete;
+    bool busy() const { return pending_ != 0; }
+    void start(int bin);
+    int poll(); // Completed bin, or zero. A disconnection or timeout throws.
+  private:
+    struct Port;
+    std::unique_ptr<Port> port_;
+    std::string partial_;
+    int pending_ = 0;
+    std::chrono::steady_clock::time_point deadline_;
+    bool next_line(std::string &line);
+};

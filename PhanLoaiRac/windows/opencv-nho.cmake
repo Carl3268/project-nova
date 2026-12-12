@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# Initial CMake cache for the classroom Windows x64 runtime, OpenCV 4.11.0.
+set(BUILD_LIST "core,imgproc,imgcodecs,videoio,highgui,world" CACHE STRING "Modules")
+set(CPU_BASELINE "SSE2" CACHE STRING "CPU baseline")
+set(CPU_DISPATCH "" CACHE STRING "Extra CPU dispatch")
+foreach(option IN ITEMS BUILD_SHARED_LIBS BUILD_opencv_world WITH_DSHOW WITH_WIN32UI
+        WITH_JPEG WITH_PNG BUILD_JPEG BUILD_PNG BUILD_ZLIB OPENCV_FORCE_3RDPARTY_BUILD)
+  set(${option} ON CACHE BOOL "Enabled for the classroom build")
+endforeach()
+foreach(option IN ITEMS BUILD_WITH_STATIC_CRT BUILD_TESTS BUILD_PERF_TESTS BUILD_EXAMPLES
+        BUILD_opencv_apps BUILD_JAVA BUILD_DOCS ENABLE_PRECOMPILED_HEADERS
+        WITH_IPP WITH_ITT WITH_OPENCL WITH_FFMPEG WITH_OPENEXR WITH_WEBP WITH_JASPER
+        WITH_OPENJPEG WITH_TIFF WITH_GSTREAMER WITH_MSMF WITH_OBSENSOR WITH_ADE BUILD_WITH_DEBUG_INFO
+        VIDEOIO_ENABLE_PLUGINS HIGHGUI_ENABLE_PLUGINS)
+  set(${option} OFF CACHE BOOL "Disabled for the classroom build")
+endforeach()
