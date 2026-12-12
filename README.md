@@ -1,4 +1,18 @@
-# Phân loại rác bằng webcam và C++
+# PROJECT N.O.V.A.
+
+**Neural Object Vision and Actuation**
+
+*From perception to action.*
+
+![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C) ![OpenCV](https://img.shields.io/badge/OpenCV-Computer%20Vision-5C3EE8) ![OpenVINO](https://img.shields.io/badge/OpenVINO-Inference-0071C5) ![Arduino](https://img.shields.io/badge/Arduino-Embedded%20Control-00979D) ![License: MIT](https://img.shields.io/badge/Source%20Code-MIT-green)
+
+## Tổng quan dự án
+
+**N.O.V.A.** là dự án mã nguồn mở ứng dụng học máy, thị giác máy tính và điều khiển nhúng để nhận dạng và phân loại rác tự động. Hệ thống kết hợp mô hình nhận dạng ảnh, chương trình suy luận bằng C++17 và cơ cấu phân loại điều khiển qua Arduino. Dự án hướng tới môi trường giáo dục STEM, cho phép huấn luyện, đánh giá và mô phỏng trước khi triển khai phần cứng.
+
+Kho mã nguồn chính thức: [Carl3268/project-nova](https://github.com/Carl3268/project-nova).
+
+Tên N.O.V.A. là định danh của dự án; tên tệp, chương trình thực thi, biến môi trường và giao thức serial hiện có được giữ nguyên để đảm bảo tương thích với các bản phát hành và hướng dẫn bên dưới.
 
 Đặt **một lon nước ngọt, một tờ giấy hoặc một vỏ bim bim** lên khay. Laptop nhận diện vật qua webcam và hiển thị điểm của từng lớp. Khi có Arduino, một servo xoay máng về đúng thùng, servo thứ hai mở cửa cho vật rơi. Có thể dạy và thử phần nhận diện từ đầu đến cuối chỉ với laptop.
 
