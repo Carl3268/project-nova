@@ -139,7 +139,7 @@ int demo(Model &model, const Routes &routes, const Options &o) {
     std::cout << "Demo dung diem AI tu anh tinh; moi anh duoc giu qua nhieu khung.\n";
     int total = 0;
     Session session(routes, Run::Demo, o.threshold, o.stable, o.empty, o.log_dir);
-    const std::string title = "Phan loai rac - Demo";
+    const std::string title = "N.O.V.A. - Demo";
     if (o.show)
         cv::namedWindow(title, cv::WINDOW_AUTOSIZE);
     for (int i = 0; i < 7; ++i) {
@@ -155,8 +155,7 @@ int demo(Model &model, const Routes &routes, const Options &o) {
             throw std::runtime_error("Khong doc duoc anh demo: " + path.string());
         auto scores = classify(model, routes, frame);
         auto best = strongest(scores);
-        std::cout << routes.name[best.bin] << " " << std::fixed << std::setprecision(1)
-                  << best.score * 100 << "%";
+        std::cout << (visible_class(best.bin) ? routes.name[best.bin] : "Chua nhan dien");
         int actions = 0;
         for (int j = 0; j < std::max(o.empty, o.stable) + 3; ++j) {
             int bin = session.observe(best);
@@ -184,13 +183,12 @@ int demo(Model &model, const Routes &routes, const Options &o) {
 }
 
 int evaluate(Model &model, const Routes &routes, const Options &o) {
-    int matrix[5][5]{}, total = 0, correct = 0, accepted = 0, accepted_correct = 0;
+    int matrix[7][7]{}, total = 0;
     const std::set<std::string> formats = {".jpg", ".jpeg", ".png", ".bmp", ".ppm"};
     if (o.csv)
         std::cout << "tep,nhan_that,du_doan,diem,dat_nguong,dung\n";
     for (int real = 0; real < routes.classes; ++real) {
-        if (!fs::exists(o.input / routes.name[real]) &&
-            (real == 4 || (fs::is_directory(o.input / "vat_la") && !fs::exists(o.input / routes.name[0]))))
+        if (!fs::exists(o.input / routes.name[real]))
             continue;
         std::vector<fs::path> files;
         for (const auto &entry : fs::directory_iterator(o.input / routes.name[real])) {
@@ -205,14 +203,9 @@ int evaluate(Model &model, const Routes &routes, const Options &o) {
         std::sort(files.begin(), files.end());
         for (const auto &file : files) {
             auto d = strongest(classify(model, routes, read_image(file)));
-            ++matrix[real][d.bin];
+            ++matrix[real][d.score >= o.threshold ? d.bin : 0];
             ++total;
-            correct += real == d.bin;
             bool passes = d.score >= o.threshold;
-            if (passes) {
-                ++accepted;
-                accepted_correct += real == d.bin;
-            }
             if (o.csv) {
                 csv_text(std::cout, file.lexically_relative(o.input).generic_u8string());
                 std::cout << ',';
@@ -228,17 +221,21 @@ int evaluate(Model &model, const Routes &routes, const Options &o) {
         throw std::runtime_error("Khong co anh kiem tra.");
     if (o.csv)
         return std::cout ? 0 : 1;
-    std::cout << "Hang = nhan that; cot = du doan. Thu tu:";
-    for (int i = 0; i < routes.classes; ++i)
-        std::cout << " " << routes.name[i];
-    std::cout << "\n";
-    for (int i = 0; i < routes.classes; ++i) {
-        for (int j = 0; j < routes.classes; ++j)
-            std::cout << std::setw(5) << matrix[i][j];
-        std::cout << "\n";
+    std::cout << "Ket qua theo nhan dung (diem dat nguong):\n";
+    int hits=0, count=0, skipped=0, falseHits=0;
+    for (int i=1; i<=3; ++i) {
+        int n=0;
+        for (int j=0;j<routes.classes;++j) n+=matrix[i][j];
+        if (n) std::cout << routes.name[i] << " " << matrix[i][i] << "/" << n << "\n";
+        hits+=matrix[i][i]; count+=n;
     }
-    std::cout << "Top-1: " << correct << "/" << total << "\nDat nguong: " << accepted << "/" << total
-              << "\nDung trong nhom dat nguong: " << accepted_correct << "/" << accepted << "\n";
+    for (int i=0;i<routes.classes;++i) if (!visible_class(i))
+        for (int j=0;j<routes.classes;++j) {
+            skipped+=matrix[i][j];
+            if (visible_class(j)) falseHits+=matrix[i][j];
+        }
+    if (count) std::cout << "Nhan dung: " << hits << "/" << count << "\n";
+    if (skipped) std::cout << "Bo qua dung: " << skipped-falseHits << "/" << skipped << "\n";
     return 0;
 }
 
@@ -274,7 +271,7 @@ int collect(const fs::path &base, int index) {
     cv::VideoCapture camera(index);
     if (!camera.isOpened())
         throw std::runtime_error("Khong mo duoc webcam.");
-    const char *names[] = {"nen_trong", "lon_nuoc_ngot", "giay", "vo_bim_bim", "vat_la"};
+    const char *names[] = {"", "but", "giay", "vo"};
     auto stamp = std::chrono::system_clock::now().time_since_epoch().count();
     auto folder = base / ("session-" + std::to_string(stamp));
     if (!fs::create_directories(folder))
@@ -289,14 +286,14 @@ int collect(const fs::path &base, int index) {
         cv::Mat view;
         cv::resize(roi, view, {640,640});
         cv::rectangle(view, {0,0,640,70}, cv::Scalar(25,25,25), cv::FILLED);
-        cv::putText(view, "0 Trong   1 Lon   2 Giay   3 Vo bim bim   4 Vat la",
+        cv::putText(view, "1 But       2 Giay       3 Vo",
                     {10,26}, cv::FONT_HERSHEY_SIMPLEX, .6, {255,255,255}, 1);
         cv::putText(view, feedback, {10,55}, cv::FONT_HERSHEY_SIMPLEX, .6, {120,255,170}, 1);
         cv::imshow(title,view);
         int key = cv::waitKey(20) & 255;
         if (key == 27 || key == 'q' || key == 'Q' || cv::getWindowProperty(title,cv::WND_PROP_VISIBLE)<1)
             return 0;
-        if (key < '0' || key > '4')
+        if (key < '1' || key > '3')
             continue;
         auto dir = folder / names[key-'0'];
         fs::create_directories(dir);
@@ -343,11 +340,11 @@ int main(int argc, char **argv) {
                 cv::imshow(title, camera_view(image, routes, scores, o.threshold, View::Photo, session.counts()));
                 while (!closed(title, cv::waitKey(30) & 255)) {}
             }
-            for (int i = 0; i < routes.classes; ++i)
+            for (int i = 1; i <= 3; ++i)
                 std::cout << routes.name[i] << "  " << std::fixed << std::setprecision(2)
                           << 100 * scores[i] << "%\n";
             auto best = strongest(scores);
-            std::cout << (best.score < o.threshold ? "Chua chac" : routes.name[best.bin]) << "\n";
+            std::cout << (!visible_class(best.bin) || best.score < o.threshold ? "Chua nhan dien" : routes.name[best.bin]) << "\n";
             return 0;
         }
         return live(model, routes, o);

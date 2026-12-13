@@ -3,3 +3,5 @@
 2 vo_bim_bim
 3 nen_trong
 4 vat_la
+5 but
+6 vo

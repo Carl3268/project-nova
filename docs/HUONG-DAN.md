@@ -6,37 +6,15 @@ Tài liệu này dùng đường dẫn tính từ thư mục gốc của dự á
 
 [Ghi nhật ký CSV](NHAT-KY.md) · [Đóng gói cho Windows](DONG-GOI.md)
 
-### Chụp ảnh trên vùng chụp của bạn
+## 1. Thu mẫu và huấn luyện
 
-Trong NOVA.exe chọn camera rồi bấm **Thu mẫu**. Phím **0** lưu nền trống, **1** lon, **2** giấy, **3** vỏ bim bim, **4** vật lạ. Bấm Q để kết thúc. Mỗi lần mở tạo một thư mục riêng ở `Pictures/NOVA-mau`. Chỉ ảnh vuông 224 × 224 tại thời điểm nhấn phím được lưu. Trong thư mục đã xuất, chạy `bin\phanloairac.exe --collect mau-vùng chụp 0` để chọn thư mục khác.
+Trong **Thu mẫu**, dùng **1** cho bút, **2** cho giấy rời và **3** cho vở. Mỗi lần bấm lưu vùng giữa khung hình thành ảnh 224 × 224 trong `Pictures/NOVA-mau`. Bấm Q để kết thúc. Ảnh thu thêm chỉ có tác dụng sau khi huấn luyện lại.
 
-Ghi tên vùng và buổi chụp trong tên thư mục phiên. Chụp vùng chụp thật khi sáng và tối, thay đổi góc đặt vật. Thử cả vỏ bị vò, mặt bạc, giấy in màu, chai, bút và các vật dễ nhầm. Dành riêng một số món vật lý và một buổi chụp để đánh giá. Đưa các ảnh học vào đúng lớp trong Teachable Machine, huấn luyện lại rồi làm theo mục 6. Chế độ thu mẫu chỉ lưu ảnh, mô hình đang chạy chỉ đổi khi bạn nạp trọng số mới.
+Dùng Chrome hoặc Edge mở [Teachable Machine](https://teachablemachine.withgoogle.com/train), chọn **Open project from file** và mở `PhanLoaiRac.tm`. Thêm ảnh vào các lớp `but`, `giay`, `vo`. Giữ bốn lớp còn lại để mô hình có thể nhận ra các trường hợp cần bỏ qua. Bấm **Train Model**, thử trên vật chưa dùng khi học, rồi xuất theo mục 6.
 
-### Dữ liệu và kiểm tra
+Để hạn chế nhầm lẫn, hãy chụp cả bìa, gáy, vở mở và giấy rời trên cùng mặt bàn. Với bút, lấy trọn thân bút và thay đổi góc đặt. Tách các vật và buổi chụp dùng kiểm tra trước khi tăng cường dữ liệu.
 
-So với 1.1, bổ sung 64 ảnh giấy, 26 lon, 7 bao bì và 58 vật lạ cho tập học. Bộ kiểm tra vật lạ riêng có 24 ảnh. Cột `region` trong `du-lieu/nguon.csv` chỉ ghi khu vực khi có EXIF gốc. Ba ảnh DataCluster ở vùng Bengaluru, Hyderabad và Delhi NCR, một vùng cắt chai nhựa từ ảnh TACO ở Đông Nam nước Anh. Ảnh TACO này từng cung cấp các vùng cắt khác cho tập học. Các mẫu đến từ kho ảnh có sẵn. Dữ liệu còn thiếu ảnh từ vùng chụp triển khai và chưa đủ để so sánh độ chính xác giữa các vùng.
-
-Đóng băng MobileNetV2, học hai lớp cuối bằng Teachable Machine với 100 nút ẩn, 28 epoch, batch 16, tốc độ học 0,001 và seed `nova-13`. Dùng đặc trưng MobileNetV2 và trọng số hai lớp cuối để đối chiếu từng ảnh tĩnh. [Bảng điểm 1.1 và 1.3](validation-1.3.csv) dùng nhãn đứng đầu. Có thể kiểm tra lại bằng `bin\phanloairac.exe --eval du-lieu/test-la --csv` sau khi xuất dự án. Các chỉ số dưới mục 7 là số liệu lịch sử của phiên bản 1.0 và 1.1.
-
-## 1. Thử ngay bằng Teachable Machine
-
-1. Dùng Chrome hoặc Edge trên laptop. Vào [Teachable Machine](https://teachablemachine.withgoogle.com/train).
-2. Chọn **Open an existing project → Open project from file** hoặc mục mở dự án từ máy trong menu ☰. Chọn **PhanLoaiRac.tm**. Năm lớp xuất hiện cùng **496 ảnh mẫu**.
-3. Bấm **Train Model** và giữ tab mở đến khi huấn luyện xong. Trong **Preview**, chọn **Webcam**, cho phép camera rồi lần lượt đưa từng món vào giữa hình. Cuối cùng đưa cả ba món ra ngoài để quan sát lớp nền trống.
-4. Khi mẫu ở lớp bị nhầm, thêm ảnh chính vật đó ở những góc khác nhau vào lớp tương ứng. Dành một món khác để kiểm tra sau khi huấn luyện lại.
-5. Để chuyển mô hình từ trình duyệt sang C++, làm bước xuất ở mục 6. Gói này đã có sẵn mô hình để chạy chương trình C++ ngay trong gói Windows hoặc sau khi tự biên dịch.
-
-Có thể tạo lại toàn bộ dự án bằng **Image Project → Standard image model**. Tạo năm lớp như bảng dưới, bấm **Upload** và chọn toàn bộ ảnh trong thư mục `du-lieu/train/<ten_lop>/` cho từng lớp. Giữ riêng `du-lieu/test/` và `du-lieu/test-moi/` khi huấn luyện. [Hướng dẫn chính thức của Google](https://codelabs.developers.google.com/tensorflowjs-coral-tflite-node)
-
-| Nhãn trong dự án | Ảnh học | Kiểm tra cũ | Kiểm tra mới | Hành động |
-|---|---:|---:|---:|---|
-| `lon_nuoc_ngot` | 107 | 16 | 12 | Đếm lon |
-| `giay` | 150 | 16 | 12 | Đếm giấy |
-| `vo_bim_bim` | 137 | 12 | 16 | Đếm vỏ |
-| `nen_trong` | 44 | 12 | 12 | Đợi nền trống trước lượt tiếp |
-| `vat_la` | 58 | 0 | 0 | Bỏ qua, kiểm tra riêng 24 ảnh |
-
-![Giao diện C++ khi chạy mô phỏng với một ảnh vỏ bim bim từ bộ kiểm tra](giao-dien.png)
+![Giao diện nhận diện bút](giao-dien.png)
 
 ## 2. Cài đặt và tự biên dịch trên Windows 11 x64
 
@@ -101,57 +79,39 @@ Giữ thư mục `.venv` sau khi build vì chương trình liên kết với th�
 
 ## 4. Ý tưởng và thuật toán
 
-Một tờ giấy in nhiều màu và một vỏ bim bim có thể có cùng màu đỏ. Ta cho mô hình xem nhiều ví dụ đã gắn nhãn để nó học thêm đặc điểm về hình dáng và bề mặt. Phần MobileNetV2 đã học cách trích đặc trưng từ ảnh. Khi huấn luyện, giữ phần này cố định và học hai lớp cuối để đổi các đặc trưng thành năm điểm. Ví dụ, với một chiếc lon, các đặc trưng có thể gợi ý hình trụ, miệng tròn, bề mặt bóng. Mô hình tự học cách kết hợp chúng.
+Mô hình dùng MobileNetV2 để trích 1.280 đặc trưng cho mỗi ảnh, sau đó học lớp ẩn 100 nút ReLU và lớp softmax bảy nhãn. Phiên bản 1.6 giữ nguyên bộ trích đặc trưng, huấn luyện lại phần phân loại bằng thư viện Teachable Machine với seed `nova-16`, 28 epoch, batch 16 và tốc độ học 0,001. Mỗi ảnh học mới có bản gốc và chín biến thể trong quá trình trích đặc trưng, gồm đổi góc, lật, thay đổi vùng cắt, độ sáng và màu. Các biến thể không được tính là ảnh gốc độc lập. Huấn luyện lại bằng giao diện web có thể cho trọng số khác.
+
+Sau khi học, mô hình kết hợp thêm một bộ phân loại ridge để giảm nhầm lẫn giữa giấy và vở. Với X là 886 hàng đặc trưng học chuẩn hóa L2 và Y là nhãn one-hot, trọng số bổ sung là `2 Xᵀ (XXᵀ + 10 I)⁻¹ Y`. Trọng số này tác động lên đặc trưng gốc trước softmax. Hai nút ReLU đối dấu cho mỗi lớp biểu diễn phần tuyến tính, dùng 14 nút không kích hoạt trên tập học. Cả TFLite và TensorFlow.js đã tích hợp bước này. Xuất lại bằng Teachable Machine thông thường sẽ không có phần ridge.
 
 | Bước | Chương trình thực hiện |
 |---|---|
 | Đọc ảnh | OpenCV đọc từng khung từ webcam. Cạnh của hình vuông ở giữa bằng cạnh ngắn của khung. Giao diện hiển thị vùng này. |
 | Chuẩn hóa | Thu hình vuông về 224 × 224, đổi BGR sang RGB, chuyển sang Float32 theo `pixel / 127.5 - 1`. |
-| Tính điểm | OpenVINO chạy mô hình TFLite trên CPU. Đầu vào có kích thước `[1,224,224,3]`, đầu ra softmax có kích thước `[1,5]`. Chương trình đọc tên lớp từ `labels.txt` rồi tra `bins.txt` để tìm mã lớp. |
+| Tính điểm | OpenVINO chạy mô hình TFLite trên CPU. Đầu vào có kích thước `[1,224,224,3]`, đầu ra softmax có kích thước `[1,7]`. Chương trình đọc tên lớp từ `labels.txt` rồi tra `bins.txt` để tìm mã lớp. |
 | Bắt đầu lượt | Webcam sẵn sàng ngay khi mở. Sau mỗi lượt đã tính, cần **6 khung liên tiếp** có nhãn nền trống đạt **0,85**, hoặc nhấn **Space** để bắt đầu lượt mới. |
-| Ghi nhận | Một trong ba nhãn rác phải đứng đầu **8 khung liên tiếp**, mỗi khung đạt ít nhất **0,85**. Đổi nhãn hoặc tụt điểm sẽ ngắt chuỗi. Ảnh tĩnh chỉ xét một lần. |
+| Ghi nhận | Một trong ba nhãn hiển thị phải đứng đầu **8 khung liên tiếp**, mỗi khung đạt ít nhất **0,85**. Đổi nhãn hoặc tụt điểm sẽ ngắt chuỗi. Ảnh tĩnh chỉ xét một lần. |
 
 **Các lệnh dùng trong lớp** chạy từ thư mục gốc. Trong gói Windows có sẵn, thay `windows.cmd` bằng `Chay.cmd`. Trên Linux dùng `./build/phanloairac`.
 
 | Lệnh | Tác dụng |
 |---|---|
-| `windows.cmd --demo` | Chạy mô hình thật trên chuỗi ảnh tĩnh nền → lon → nền → giấy → nền → vỏ → nền. Mỗi ảnh giữ nguyên trong nhiều khung mô phỏng. |
+| `windows.cmd --demo` | Chạy mô hình thật trên chuỗi ảnh tĩnh nền → bút → nền → giấy → nền → vở → nền. Mỗi ảnh giữ nguyên trong nhiều khung mô phỏng. |
 | `windows.cmd --demo --show` | Hiển thị chuỗi nói trên giao diện giống chế độ webcam. |
-| `windows.cmd --image du-lieu/test/giay/trashnet-paper98.jpg` | In năm điểm cho một ảnh. Thêm `--show` để xem giao diện. |
-| `windows.cmd --eval du-lieu/test` | In bảng nhãn thật so với dự đoán, số ảnh vượt ngưỡng và số đúng trong nhóm vượt ngưỡng. |
+| `windows.cmd --image du-lieu/test/giay/trashnet-paper98.jpg` | In ba điểm hiển thị cho một ảnh. Thêm `--show` để xem giao diện. |
+| `windows.cmd --eval du-lieu/test` | Đếm số đúng ở ngưỡng đã chọn và số ảnh bỏ qua đúng. |
 | `windows.cmd --eval du-lieu/test-moi --csv > ket-qua.csv` | Xuất từng ảnh với các cột `tep,nhan_that,du_doan,diem,dat_nguong,dung`. Hai cờ cuối dùng 1 hoặc 0. Điểm nằm từ 0 đến 1. Chọn tên tệp mới mỗi lần muốn giữ báo cáo cũ. Trong Excel, chọn Data → From Text/CSV, dấu phân cách là dấu phẩy. |
 | `windows.cmd --camera 1` | Thử camera USB hoặc camera thứ hai. |
 | `windows.cmd --threshold 0.90 --stable 10 --empty 6` | Yêu cầu nhiều bằng chứng hơn trước khi ghi nhận. Máy có thể bỏ qua nhiều vật hơn. |
 
 ## 5. Trình bày quy trình nhận diện
 
-Trong ví dụ AI Buddy, phần lập trình trực quan lấy dự đoán rồi chọn lời thoại theo nhãn. N.O.V.A. dùng C++ để đọc ảnh, chạy mô hình và hiển thị nhãn cùng điểm của cả năm lớp. Ứng dụng chạy độc lập trên máy tính. Dự án không bao gồm tệp khối lệnh của AI Buddy.
+Chạy **Demo**, sau đó đưa từng món vào webcam. Nhãn đứng đầu trong cả bảy lớp quyết định kết quả. Nếu lớp đó bị ẩn hoặc điểm dưới ngưỡng, màn hình báo **Chưa nhận diện**. Ba thanh điểm vẫn giữ nguyên giá trị gốc nên tổng có thể thấp hơn 100%. Nhấn **Space** để chủ động chuyển lượt.
 
-Thử **Demo**, sau đó đưa vật của bạn vào webcam. Giữ nguyên một món để giải thích cách tránh đếm trùng. Cuối cùng thử vật ngoài ba nhóm và đối chiếu dự đoán với nhãn thật. Nếu không có webcam, mở từng tệp qua **Chọn ảnh**.
+## 6. Thay mô hình
 
-## 6. Thay mô hình và dùng với công cụ
+Trong Teachable Machine, chọn **Export Model → TensorFlow Lite → Floating point**. Đặt `model_unquant.tflite` và `labels.txt` vào thư mục `model-lop`, sao chép `model/bins.txt` vào cùng thư mục. Tên lớp phải khớp chính xác. Dùng `windows.cmd --model model-lop` để thử. Bản TensorFlow.js tương ứng của mô hình mặc định nằm trong `model/tfjs/`.
 
-**Huấn luyện bằng vật.** Cố định máy quay ở đúng vị trí sẽ dùng. Thu khoảng 50–100 ảnh cho mỗi lớp làm điểm bắt đầu. Dùng vài lon khác nhãn, giấy phẳng và giấy vò, cả mặt in và mặt bạc của vỏ bim bim. Với lớp nền, chụp vùng chụp thực tế ở các điều kiện sáng khác nhau. Tập cho cả ba loại trên cùng nền. Để riêng một số vật và quay ở một buổi khác để đánh giá.
-
-Trong Teachable Machine chọn **Export Model → TensorFlow Lite → Floating point → Download my model**. Giải nén và đặt mô hình Float32 cùng danh sách nhãn vào một thư mục mới, ví dụ `model-lop`. Chương trình tìm tệp theo ba tên dưới đây. Nếu gói xuất đặt tên tệp TFLite khác, đổi tên tệp đó thành `model_unquant.tflite`. [Quy trình xuất mô hình của Google](https://codelabs.developers.google.com/tensorflowjs-coral-tflite-node)
-
-| Tệp | Nội dung và thứ tự |
-|---|---|
-| `model-lop/model_unquant.tflite` | Mô hình ảnh Standard RGB Float32 có năm đầu ra xác suất. |
-| `model-lop/labels.txt` | Dùng đúng tệp từ lần xuất mô hình đó. Chỉ số 0–4 là vị trí trong đầu ra. |
-| `model-lop/bins.txt` | Sao chép từ `model/bins.txt` rồi sửa. Mỗi dòng là mã lớp, một khoảng trắng, tên lớp đúng như tệp nhãn. Mã 0 dành cho nền. |
-
-Ví dụ nhóm khác làm chai nhựa, hộp giấy và vỏ sữa chua có thể dùng bảng sau. Tên lớp viết không dấu, nối bằng gạch dưới để hiển thị rõ trên cửa sổ OpenCV.
-
-```text
-0 nen_trong
-1 chai_nhua
-2 hop_giay
-3 vo_sua_chua
-4 vat_la
-```
-
-Chạy `windows.cmd --model model-lop` để thử webcam. Bảng ghép dựa trên tên, nên thứ tự các lớp ở trang huấn luyện có thể đổi. Gói `model/tfjs/` còn chứa bản TensorFlow.js của mô hình mẫu, gồm sơ đồ mạng, trọng số và metadata.
+Mã trong `bins.txt` khác chỉ số đầu ra của mạng. Mã 1, 2, 3 tương ứng với bút, giấy, vở. Mã 0 dùng phát hiện nền trống để bắt đầu lượt mới. Mã 4–6 dùng loại trừ và không cộng vào bộ đếm. Nhật ký thông thường ẩn tên các lớp bị loại. Lệnh kỹ thuật `--eval DIR --csv` giữ nhãn thật và dự đoán của cả bảy lớp để phân tích lỗi.
 
 ## 7. Kết quả lịch sử 1.0 và 1.1
 
@@ -201,7 +161,7 @@ Khi chạy `--image du-lieu/test/giay/trashnet-paper98.jpg`, bản 1.1 chọn đ
 | `OpenCVConfig.cmake` hoặc `OpenVINOConfig.cmake` không tìm thấy | Mở File Explorer tìm tệp. So sánh với cột đường dẫn ở mục 2, đặt lại hai biến `RAC_...`. Nếu từng đổi compiler, cấu hình lại trong thư mục build mới. Các gói Windows trong hướng dẫn dùng MSVC x64. |
 | Thiếu DLL OpenCV hoặc plugin CPU/TFLite | Với gói chạy sẵn, giải nén cả thư mục và mở `Chay.cmd`. Với bản tự build, giữ nguyên cấu trúc SDK và chạy qua `windows.cmd`. Script gọi `setupvars.bat` rồi thêm thư mục DLL của OpenCV vào PATH của phiên hiện tại. |
 | Camera đen, lỗi mở thiết bị | Đóng Meet, ứng dụng Camera và Preview trên trình duyệt. Kiểm tra quyền camera rồi thử `--camera 0`, `--camera 1`. |
-| Thông báo sai số lớp hoặc kiểu dữ liệu | Xuất lại **Standard image model / TensorFlow Lite / Floating point** có đủ năm lớp cho bản 1.5 và lấy đúng tệp nhãn đi kèm. Kiểm tra tên giữa `labels.txt` và `bins.txt`. |
+| Thông báo sai số lớp hoặc kiểu dữ liệu | Xuất lại **Standard image model / TensorFlow Lite / Floating point** có đủ bảy lớp cho bản 1.6 và lấy đúng tệp nhãn đi kèm. Kiểm tra tên giữa `labels.txt` và `bins.txt`. |
 | Bộ đếm đứng yên | Xem điểm dự đoán, đưa vật ra khỏi hình rồi thử lại. Nếu nền khó nhận, đổi vật và nhấn **Space**. |
 
 ## 10. Bản đồ mã nguồn và dữ liệu

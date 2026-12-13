@@ -43,7 +43,7 @@
       "problemMatcher": []
     },
     {
-      "label": "NOVA · Test vat la",
+      "label": "NOVA · Test doi chung",
       "type": "process",
       "command": "${workspaceFolder}/bin/phanloairac.exe",
       "args": [
@@ -56,7 +56,7 @@
       "problemMatcher": []
     },
     {
-      "label": "NOVA · Test 56",
+      "label": "NOVA · Test 77",
       "type": "process",
       "command": "${workspaceFolder}/bin/phanloairac.exe",
       "args": [

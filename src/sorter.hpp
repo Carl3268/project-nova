@@ -5,12 +5,12 @@
 #include <istream>
 #include <string>
 
-using Scores = std::array<float, 5>;
+using Scores = std::array<float, 7>;
 
 struct Routes {
-    std::array<std::string, 5> name; // 0 empty, 1..3 object classes, 4 reject.
+    std::array<std::string, 7> name; // 0 empty, 1..3 object classes, 4..6 hidden.
     int classes = 4;
-    std::array<int, 5> output_to_bin;
+    std::array<int, 7> output_to_bin;
     static Routes read(std::istream &labels, std::istream &bin_map);
     Scores reorder(const Scores &model_scores) const;
 };
@@ -20,6 +20,7 @@ struct Decision {
     float score;
 };
 
+inline bool visible_class(int id) { return id >= 1 && id <= 3; }
 Decision strongest(const Scores &scores);
 
 class Gate {

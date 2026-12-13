@@ -11,8 +11,8 @@ struct Model::Impl {
 };
 
 Model::Model(const char *path, int classes) : impl_(std::make_unique<Impl>()) {
-    if (classes != 4 && classes != 5)
-        throw std::invalid_argument("Can 4 hoac 5 nhan.");
+    if (classes != 4 && classes != 5 && classes != 7)
+        throw std::invalid_argument("Can 4, 5 hoac 7 nhan.");
     auto network = impl_->core.read_model(path);
     if (network->inputs().size() != 1 || network->outputs().size() != 1)
         throw std::runtime_error("Can model gom mot dau vao va mot dau ra.");

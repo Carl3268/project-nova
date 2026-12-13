@@ -1,6 +1,6 @@
-N.O.V.A. 1.5 · Nhận diện rác trên máy tính
+N.O.V.A. 1.6 · Nhận diện bút, giấy và vở trên máy tính
 
-Mở Chay.cmd để chạy demo, thử webcam hoặc kiểm tra 132 ảnh.
+Mở Chay.cmd để chạy demo, thử webcam hoặc kiểm tra 153 ảnh.
 Để xem một ảnh, mở PowerShell ở đây rồi chạy
 .\Chay.cmd --image du-lieu/test/giay/trashnet-paper83.jpg --show
 

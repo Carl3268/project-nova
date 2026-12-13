@@ -94,11 +94,9 @@ void text(cv::Mat &canvas, const std::string &s, int x, int y, int size, Color c
 }
 
 std::string friendly(const std::string &name) {
-    if (name == "nen_trong") return vi("Nền trống","Nen trong");
+    if (name == "but") return vi("Bút","But");
     if (name == "giay") return vi("Giấy","Giay");
-    if (name == "lon_nuoc_ngot") return vi("Lon nước ngọt","Lon nuoc ngot");
-    if (name == "vo_bim_bim") return vi("Vỏ bim bim","Vo bim bim");
-    if (name == "vat_la") return vi("Vật lạ","Vat la");
+    if (name == "vo") return vi("Vở","Vo");
     std::string label = name;
     std::replace(label.begin(),label.end(),'_',' ');
     return label;
@@ -114,14 +112,14 @@ std::string percent(float score) {
 cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &scores,
                     float threshold, View view, const std::array<int, 4> &counts, int step) {
     const auto best = strongest(scores);
-    bool unsure = best.score < threshold;
+    bool unsure = !visible_class(best.bin) || best.score < threshold;
     const auto accent = unsure ? muted : colors[best.bin];
     cv::Mat ui(610,1000,CV_8UC3,Color(247,246,242));
     cv::rectangle(ui,{0,0,1000,62},ink,cv::FILLED);
     for (int i=0;i<3;++i)
         cv::line(ui,{24+9*i,39},{32+9*i,23},Color(185,224,68),4,cv::LINE_AA);
     text(ui,"N.O.V.A.",66,30,25,paper,126,true);
-    text(ui,vi("Nhận diện rác","Nhan dien rac"),205,31,18,paper,300);
+    text(ui,vi("Nhận diện đồ dùng học tập","Nhan dien do dung hoc tap"),205,31,18,paper,300);
     auto source = view == View::Live ? "WEBCAM" : view == View::Photo ? vi("ẢNH","ANH") :
                   "DEMO   " + std::to_string(step) + " / 7";
     text(ui,source,836,31,16,Color(185,224,68),150,true);
@@ -137,23 +135,21 @@ cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &sc
     cv::rectangle(ui,{522,82,456,5},accent,cv::FILLED);
     text(ui,vi("DỰ ĐOÁN","DU DOAN"),546,117,15,muted,140,true);
     text(ui,vi("Ngưỡng  ","Nguong  ")+percent(threshold),813,117,15,muted,154);
-    text(ui,unsure ? vi("Chưa chắc chắn","Chua chac chan") : friendly(routes.name[best.bin]),
+    text(ui,unsure ? vi("Chưa nhận diện","Chua nhan dien") : friendly(routes.name[best.bin]),
          545,160,32,accent,295,true);
-    text(ui,percent(best.score),850,159,23,accent,118,true);
+    text(ui,unsure ? "--" : percent(best.score),850,159,23,accent,118,true);
     cv::line(ui,{546,194},{953,194},Color(235,232,228));
-    const int order[] = {1,2,3,0,4};
-    for (int i=0;i<routes.classes;++i) {
-        int bin=order[i], y=222+i*49;
+    for (int bin=1;bin<=3;++bin) {
+        int y=239+(bin-1)*77;
         text(ui,friendly(routes.name[bin]),546,y,18,ink,280,bin==best.bin);
         text(ui,percent(scores[bin]),875,y,16,muted,89);
-        cv::rectangle(ui,{546,y+16,407,7},Color(241,240,236),cv::FILLED);
+        cv::rectangle(ui,{546,y+18,407,10},Color(241,240,236),cv::FILLED);
         int width=std::clamp(static_cast<int>(scores[bin]*407+0.5f),0,407);
-        if (width) cv::rectangle(ui,{546,y+16,width,7},colors[bin],cv::FILLED);
+        if (width) cv::rectangle(ui,{546,y+18,width,10},colors[bin],cv::FILLED);
     }
     if (view == View::Photo) {
         text(ui,vi("KẾT QUẢ ẢNH","KET QUA ANH"),546,484,15,muted,288,true);
-        auto result = unsure || best.bin==4 ? vi("Chưa thể phân loại","Chua the phan loai") :
-                      best.bin==0 ? vi("Không có vật","Khong co vat") :
+        auto result = unsure ? vi("Chưa thể phân loại","Chua the phan loai") :
                       vi("Nhóm ","Nhom ")+std::to_string(best.bin)+"   /   "+friendly(routes.name[best.bin]);
         text(ui,result,546,523,23,ink,403,true);
     } else {

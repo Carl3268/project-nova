@@ -2,7 +2,7 @@
 
 Trong **NOVA.exe**, bật **Tự lưu CSV khi nhận diện**, chọn **Demo**, **Mở webcam** hoặc **Chọn ảnh**. Sau khi thoát bằng Q hoặc Esc, bấm **Mở nhật ký**. Tìm phiên mới nhất và mở `luot.csv`. Trong Excel, chọn **Data → From Text/CSV**, UTF-8 và dấu phẩy nếu các cột bị gộp.
 
-Mỗi phiên có thư mục riêng trong `Documents\NOVA\Nhat-ky` trên Windows hoặc `./nhat-ky` trên Linux. Nhật ký chỉ chứa dữ liệu dạng chữ và số. Chế độ **Thu mẫu** lưu ảnh riêng khi bạn nhấn phím 0–4.
+Mỗi phiên có thư mục riêng trong `Documents\NOVA\Nhat-ky` trên Windows hoặc `./nhat-ky` trên Linux. Nhật ký chỉ chứa dữ liệu dạng chữ và số. Chế độ **Thu mẫu** lưu ảnh riêng khi bạn nhấn phím 1–3.
 
 ## Chạy từ thư mục đã xuất
 
@@ -19,9 +19,9 @@ Bỏ cả `--log` và `--log-dir` để tắt ghi khi dùng dòng lệnh. Dùng 
 | Cột | Ý nghĩa |
 |---|---|
 | `luot`, `thoi_gian_utc`, `che_do` | Số thứ tự trong phiên, thời gian UTC, nguồn demo/webcam/image |
-| `du_doan`, `diem`, `nguong` | Nhãn đứng đầu, điểm mô hình và ngưỡng tính trên thang 0 đến 1 |
-| `ma_lop` | 1 lon, 2 giấy, 3 vỏ bim bim. Để trống khi không tính vào bộ đếm |
-| `ket_qua` | `da_nhan_dien` khi tính một món, `tu_choi` khi chưa chắc hoặc gặp vật lạ, `nen_trong` khi ảnh tĩnh là nền |
+| `du_doan`, `diem`, `nguong` | Nhãn hiển thị hoặc `chua_nhan_dien` cho các lớp ẩn, điểm mô hình và ngưỡng tính trên thang 0 đến 1 |
+| `ma_lop` | 1 bút, 2 giấy, 3 vở. Để trống khi không tính vào bộ đếm |
+| `ket_qua` | `da_nhan_dien` khi tính một món, `tu_choi` khi không đủ điều kiện ghi nhận |
 | `tong_1`, `tong_2`, `tong_3` | Tổng số lượt đã nhận của ba nhóm trong phiên |
 | `nhan_thuc_te` | Chỗ trống để người đánh giá điền sau khi kết thúc |
 

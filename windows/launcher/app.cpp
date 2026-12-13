@@ -197,8 +197,8 @@ void launch(const wstring& args, const wchar_t* workDir = nullptr) {
     process=pi.hProcess;
     CloseHandle(pi.hThread);
     busy(true);
-    setText(Status,secondSet ? L"Đang kiểm tra bộ 56 ảnh…" :
-        args==L"--eval du-lieu/test-la" ? L"Đang kiểm tra 24 ảnh vật lạ…" :
+    setText(Status,secondSet ? L"Đang kiểm tra bộ 77 ảnh…" :
+        args==L"--eval du-lieu/test-la" ? L"Đang kiểm tra 24 ảnh đối chứng…" :
         args==L"--eval du-lieu/test-moi" ? L"Đang kiểm tra bộ 52 ảnh…" : L"Đang chạy • Nhấn Q hoặc Esc trong cửa sổ ảnh để dừng");
 }
 void finished() {
@@ -243,7 +243,7 @@ void finished() {
     }
     if (thirdSet) {
         thirdSet=false;
-        report+=L"\r\nBộ 24 vật lạ\r\n";
+        report+=L"\r\nBộ 24 ảnh đối chứng\r\n";
         setText(Output,report);
         launch(L"--eval du-lieu/test-la");
         return;
@@ -265,11 +265,11 @@ void start(int id) {
     secondSet=thirdSet=id==Evaluate;
     report.clear();
     if (id==Demo) {
-        setText(Output,L"Ứng dụng sẽ nhận diện lần lượt lon, giấy và vỏ bim bim. Cửa sổ ảnh tự đóng sau khi chạy xong.");
+        setText(Output,L"Ứng dụng sẽ nhận diện lần lượt bút, giấy và vở. Cửa sổ ảnh tự đóng sau khi chạy xong.");
         return launch(L"--demo --show"+logging);
     }
     if (id==Evaluate) {
-        report=L"Bộ 56 ảnh\r\n";
+        report=L"Bộ 77 ảnh\r\n";
         setText(Output,L"Đang đánh giá trên ba bộ ảnh đã gắn nhãn.");
         return launch(L"--eval du-lieu/test");
     }
@@ -298,7 +298,7 @@ void start(int id) {
         if (FAILED(SHGetFolderPathW(window,CSIDL_MYPICTURES|CSIDL_FLAG_CREATE,nullptr,0,pictures)))
             return note(L"Không tìm thấy thư mục Pictures.");
         report=wstring(L"Ảnh được lưu trong ")+pictures+L"\\NOVA-mau\r\n";
-        setText(Output,report+L"Phím 0 khay trống, 1 lon, 2 giấy, 3 vỏ bim bim, 4 vật lạ. Bấm Q để thoát.");
+        setText(Output,report+L"Phím 1 bút, 2 giấy, 3 vở. Bấm Q để thoát.");
         return launch(L"--collect NOVA-mau "+std::to_wstring(index),pictures);
     }
     wstring args=L"--camera "+std::to_wstring(index);

@@ -77,8 +77,7 @@ int Session::observe(Decision top) {
     if (run_ == Run::Image) {
         bool accepted = top.score >= threshold_ && top.bin >= 1 && top.bin <= 3;
         if (accepted) ++counts_[top.bin];
-        record(Item{top}, accepted ? "da_nhan_dien" :
-               (top.bin == 0 && top.score >= threshold_ ? "nen_trong" : "tu_choi"));
+        record(Item{top}, accepted ? "da_nhan_dien" : "tu_choi");
         return accepted ? top.bin : 0;
     }
     const bool ready = gate_.armed();
@@ -90,7 +89,7 @@ int Session::observe(Decision top) {
         ++counts_[bin];
         record(Item{top}, "da_nhan_dien");
     } else if (ready && log_.is_open()) {
-        const bool uncertain = top.bin == 4 || top.score < threshold_;
+        const bool uncertain = top.bin >= 4 || top.score < threshold_;
         if (!uncertain) uncertain_ = 0;
         else if (!rejected_ && ++uncertain_ >= stable_) rejected_ = Item{top};
         if (rejected_ && top.bin == 0 && top.score >= threshold_) {
@@ -117,7 +116,7 @@ void Session::stop() {
 void Session::record(const Item &item, const char *result) {
     if (!log_.is_open()) return;
     log_ << ++index_ << ',' << utc(item.when, "%Y-%m-%dT%H:%M:%SZ") << ',' << mode(run_) << ',';
-    csv_text(log_, routes_.name.at(item.top.bin));
+    csv_text(log_, visible_class(item.top.bin) ? routes_.name.at(item.top.bin) : "chua_nhan_dien");
     log_ << ',' << std::fixed << std::setprecision(6) << item.top.score << ',' << threshold_ << ',';
     if (item.top.score >= threshold_ && item.top.bin >= 1 && item.top.bin <= 3)
         log_ << item.top.bin;

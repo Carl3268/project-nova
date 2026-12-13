@@ -17,8 +17,8 @@ std::vector<std::string> lines(std::istream &in) {
         if (start != std::string::npos)
             result.push_back(s.substr(start, s.find_last_not_of(" \t\r") - start + 1));
     }
-    if (in.bad() || (result.size() != 4 && result.size() != 5))
-        throw std::runtime_error("labels.txt va bins.txt phai co 4 hoac 5 dong nhan.");
+    if (in.bad() || (result.size() != 4 && result.size() != 5 && result.size() != 7))
+        throw std::runtime_error("labels.txt va bins.txt phai co 4, 5 hoac 7 dong nhan.");
     return result;
 }
 bool numbered(const std::string &s) {
@@ -39,7 +39,7 @@ Routes Routes::read(std::istream &labels, std::istream &bin_map) {
     r.classes = static_cast<int>(bins.size());
     for (const auto &line : bins) {
         if (!numbered(line) || line[0] >= '0' + r.classes)
-            throw std::runtime_error("Ma 0: trong, 1..3: vat, 4: vat la.");
+            throw std::runtime_error("Ma 0: trong, 1..3: vat, 4..6: an.");
         int id = line[0] - '0';
         auto name = after_number(line);
         if (!r.name[id].empty() || !unique.insert(name).second)

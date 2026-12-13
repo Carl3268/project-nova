@@ -52,7 +52,7 @@ int main() {
             auto v = rows(still);
             check(v.size() == 4 && v[1].find(",,tu_choi,") != std::string::npos &&
                   v[2].find(",,tu_choi,") != std::string::npos &&
-                  v[3].find(",,nen_trong,") != std::string::npos, "photo outcomes");
+                  v[3].find(",,tu_choi,") != std::string::npos, "photo outcomes");
             Session live(r, Run::Webcam, .85f, 3, 2, root);
             frames(live, 1, 9);
             check(live.counts()[1] == 1, "webcam accepts first item once");
@@ -61,6 +61,23 @@ int main() {
             check(!live.counts()[2], "manual rearm still requires stable frames");
             frames(live, 2, 8);
             check(live.counts()[2] == 1 && rows(live).size() == 2, "manual next item");
+        }
+        {
+            Routes seven{};
+            seven.classes = 7;
+            seven.name = {"blank", "but", "giay", "vo", "hidden4", "hidden5", "hidden6"};
+            Session s(seven, Run::Webcam, .85f, 3, 2, root);
+            for (int id : {4,5,6}) {
+                frames(s,id,9);
+                frames(s,0,2);
+            }
+            auto v=rows(s);
+            check(v.size()==3, "all hidden objects rejected");
+            for (const auto &line:v)
+                check(line.find("hidden")==std::string::npos && line.find(",tu_choi,0,0,0,")!=std::string::npos,
+                      "do not expose hidden labels");
+            frames(s,3,4);
+            check(s.counts()[3]==1, "can count a notebook after rejection");
         }
         std::ostringstream cell;
         csv_text(cell, " =a,\"b\"");
