@@ -1,4 +1,4 @@
-# Project N.O.V.A.
+# N.O.V.A. — Neural Object Vision and Analysis
 
 **Nhận diện rác qua webcam hoặc ảnh trên máy** · C++17 · OpenCV · OpenVINO
 
