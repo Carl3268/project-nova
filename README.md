@@ -153,9 +153,9 @@ arduino-cli upload --fqbn arduino:avr:uno -p COM3 --input-dir build-uno firmware
 
 Giao thức dùng USB serial **115200, 8N1**, mỗi dòng kết thúc bằng LF. Khi nhận `SORT n`, bo xoay máng, đợi 550 ms, mở cửa 650 ms, đóng cửa và đợi thêm 450 ms rồi gửi `DONE n`. Bo gửi `BUSY` nếu đang chạy và `ERR` nếu lệnh sai. Laptop chờ tối đa 4 giây cho `DONE n`. Khi quá hạn hoặc mất cổng, chương trình dừng để người vận hành kiểm tra khay. Bấm Q dừng chương trình trên laptop. Chu kỳ đã gửi vẫn có thể chạy tới hết trên Arduino. Nếu cơ khí kẹt, ngắt nguồn servo trước khi lấy vật.
 
-## 6. Thay mô hình và dùng với công cụ của trường
+## 6. Thay mô hình và dùng với công cụ
 
-**Huấn luyện bằng vật ở lớp.** Cố định máy quay ở đúng vị trí sẽ dùng. Thu khoảng 50–100 ảnh cho mỗi lớp làm điểm bắt đầu. Dùng vài lon khác nhãn, giấy phẳng và giấy vò, cả mặt in và mặt bạc của vỏ bim bim. Với lớp nền, chụp khay thực tế ở các điều kiện sáng khác nhau. Tập cho cả ba loại trên cùng nền. Để riêng một số vật và quay ở một buổi khác để đánh giá.
+**Huấn luyện bằng vật.** Cố định máy quay ở đúng vị trí sẽ dùng. Thu khoảng 50–100 ảnh cho mỗi lớp làm điểm bắt đầu. Dùng vài lon khác nhãn, giấy phẳng và giấy vò, cả mặt in và mặt bạc của vỏ bim bim. Với lớp nền, chụp khay thực tế ở các điều kiện sáng khác nhau. Tập cho cả ba loại trên cùng nền. Để riêng một số vật và quay ở một buổi khác để đánh giá.
 
 Trong Teachable Machine chọn **Export Model → TensorFlow Lite → Floating point → Download my model**. Giải nén và đặt mô hình Float32 cùng danh sách nhãn vào một thư mục mới, ví dụ `model-lop`. Chương trình tìm tệp theo ba tên dưới đây. Nếu gói xuất đặt tên tệp TFLite khác, đổi tên tệp đó thành `model_unquant.tflite`. [Quy trình xuất mô hình của Google](https://codelabs.developers.google.com/tensorflowjs-coral-tflite-node)
 
@@ -178,7 +178,7 @@ Chạy `windows.cmd --model model-lop` để thử webcam. Khi ba nhãn vào đ�
 
 **Với AI Buddy của Viettel.** Viettel mô tả **Sense Learner** là phần mềm tạo mô hình học máy, **Block Studio** là phần mềm lập trình kéo thả trong hệ sinh thái giáo dục. Khi chuẩn bị buổi quay, kiểm tra tài khoản trường đang mở công cụ nào. Nếu Sense Learner xuất đúng TFLite Float32, kiểm tra kích thước, chuẩn hóa đầu vào và thứ tự nhãn trước khi thay vào chương trình. Nếu công cụ của trường cho gửi và đọc serial, có thể giữ firmware và dùng giao thức ở mục 5 với cùng quy tắc chờ khay trống. Khả năng xuất tệp và điều khiển USB của phiên bản trường đang dùng cần được xác nhận trên tài khoản đó. [Mô tả của Viettel Solutions](https://solutions.viettel.vn/vi/tu-giai-phap-giao-duc-den-he-sinh-thai-hoc-ai-buoc-di-moi-cua-viettel-solutions)
 
-## 7. Kết quả đã đo và các giới hạn
+## 7. Kết quả đã đo
 
 ### Hai phiên bản trên cùng ảnh
 
@@ -231,8 +231,6 @@ Tệp `.exe` x64 đã được biên dịch chéo bằng Clang 19 và Windows SD
 
 Trên Linux, kiểm tra `ls -l /dev/ttyACM0` hoặc `/dev/ttyUSB0`. Nếu thiết bị thuộc nhóm `dialout` mà tài khoản chưa có quyền, quản trị viên có thể chạy `sudo usermod -aG dialout "$USER"` rồi đăng xuất và đăng nhập lại. Kiểm tra nhóm được hệ thống cấp cho `/dev/video0` theo cách tương tự.
 
-**Mã nguồn C++, firmware, tập lệnh build và tài liệu do dự án viết dùng MIT.** Bạn có thể dùng, sửa, dạy, phân phối và tạo bản cho nhóm khác khi giữ thông báo bản quyền cùng giấy phép. Ảnh và trọng số có điều khoản riêng. Khi đưa bộ dự án lên kho công khai, hãy giữ `LICENSE`, `NOTICE.md`, thư mục `licenses/` và `du-lieu/nguon.csv`. Các dịch vụ web của Google và Viettel có điều khoản vận hành riêng. Phần chạy trên laptop, firmware và mô hình mẫu đều có thể dùng ở chế độ ngoại tuyến.
-
 ## 9. Khi gặp lỗi
 
 | Biểu hiện | Cách xử lý |
@@ -283,13 +281,3 @@ CMake `windows/dong-goi.cmake` lấy `.exe` Release, DLL `opencv_world4110.dll`,
 ```bat
 cmake -DAPP=C:/AI/PhanLoaiRac/build/Release/phanloairac.exe -DCV_DLL=C:/AI/cv-gon/x64/vc17/bin/opencv_world4110.dll -DCV_LICENSES=C:/AI/cv-gon/etc/licenses -DOV_BIN=C:/AI/ov-goi/openvino/libs -DOV_LICENSES=C:/AI/ov-goi/openvino-2025.4.0.dist-info/licenses -DDEST=C:/AI/goi/PhanLoaiRac_Windows_x64 -P windows/dong-goi.cmake
 ```
-
-### Gợi ý cho tiết thực hành 45 phút
-
-| Phút | Việc cô và các nhóm có thể làm |
-|---|---|
-| 0–5 | Đưa ra một lon, tờ giấy, vỏ bim bim. Hỏi học sinh máy nên làm gì khi khay trống. |
-| 5–15 | Mở `.tm`, xem vài ví dụ của từng lớp, thêm ảnh từ khay của lớp rồi bấm Train Model. |
-| 15–27 | Một bạn đặt vật, một bạn ghi dự đoán. Thử giấy vò và hai mặt của vỏ snack, dùng vật khác với vật vừa thêm vào tập học. |
-| 27–38 | Mở webcam C++, để khay trống rồi đưa từng món vào. Dùng thùng mô phỏng hoặc bộ gạt đã hiệu chỉnh. Cho học sinh thử giữ nguyên một món để quan sát vì sao bộ đếm chỉ tăng một lần. |
-| 38–45 | Đối chiếu số đúng, nhầm và chưa nhận. Mỗi nhóm nêu một kiểu ảnh cần bổ sung và chọn ba loại vật cho dự án tiếp theo. |
