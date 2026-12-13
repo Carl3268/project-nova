@@ -1,6 +1,7 @@
 # Project N.O.V.A.
 
 **Neural Object Vision and Actuation** · Phân loại rác bằng webcam và Arduino
+
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C) ![OpenCV](https://img.shields.io/badge/OpenCV-Computer%20Vision-5C3EE8) ![OpenVINO](https://img.shields.io/badge/OpenVINO-Inference-0071C5) ![Arduino](https://img.shields.io/badge/Arduino-Embedded%20Control-00979D) ![License: MIT](https://img.shields.io/badge/Source%20Code-MIT-green)
 
 ## Tổng quan dự án
