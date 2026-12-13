@@ -1,15 +1,15 @@
-PHÂN LOẠI RÁC BẰNG WEBCAM · BẢN 1.1 · WINDOWS X64
+PHÂN LOẠI RÁC BẰNG WEBCAM · BẢN 1.4 · WINDOWS X64
 
 Giải nén toàn bộ thư mục. Nhấp đúp Chay.cmd. Bản này đã có chương trình C++, mô hình, thư viện CPU và ảnh mẫu.
 
   1  Xem demo. Ba ảnh vật lần lượt đi vào ba thùng mô phỏng. Chế độ này chạy cả khi máy chưa mở camera.
   2  Mở webcam. Để khay trống tới khi màn hình hiện “Dat mot vat vao khay”. Đưa một vật vào giữa ô xanh, rút tay ra, giữ yên. Lấy vật ra và chờ khay trống trước lượt kế tiếp. Bấm Q hoặc Esc để thoát.
-  3  Đánh giá mô hình trên 56 ảnh cũ và 52 ảnh mới. Số lần gạt vật thật cần đo riêng với chính bộ khay của lớp.
+  3  Đánh giá mô hình trên 56 ảnh cũ, 52 ảnh mới và 24 ảnh vật lạ. Số lần gạt vật thật cần đo riêng với chính bộ khay của lớp.
 
 Trong cmd.exe, từ thư mục chứa Chay.cmd có thể gõ trực tiếp
 
-  Chay.cmd --demo
-  Chay.cmd --camera 1
+  Chay.cmd --demo --log
+  Chay.cmd --camera 1 --log
   Chay.cmd --eval du-lieu/test-moi --csv > ket-qua.csv
 
 Tệp CSV có tên ảnh, nhãn thật, dự đoán, điểm, cờ đạt ngưỡng và cờ đúng. Mở bằng Excel qua Data → From Text/CSV và chọn dấu phẩy. Ghi báo cáo vào tên tệp mới để giữ báo cáo cũ.
@@ -21,4 +21,10 @@ Nếu chưa mở được camera, đóng Meet và tab Preview của Teachable Ma
 
 Để gạt vật thật, xem README của bộ mã nguồn, nạp firmware và thử cơ khí không tải trước. Sau đó mới chạy ví dụ Chay.cmd --camera 0 --port COM3, thay COM3 bằng cổng của bo. Tất cả các lựa chọn trong menu đều mô phỏng.
 
-Giữ nguyên các thư mục bin, model, du-lieu, licenses và tệp NOTICE.md khi chép sang máy khác. Để sửa hoặc tự biên dịch, dùng bộ PhanLoaiRac_CPP.zip. Ảnh mẫu và trọng số có ghi công cùng giấy phép kèm theo.
+Giữ nguyên các thư mục bin, model, du-lieu, licenses và tệp NOTICE.md khi chép sang máy khác. Để sửa hoặc tự biên dịch, dùng bộ mã nguồn trong thư mục đã xuất. Ảnh mẫu và trọng số có ghi công cùng giấy phép kèm theo.
+
+Thu mẫu tại thư mục đã xuất: bin\phanloairac.exe --collect mau-khay 0
+Thử vật lạ: bin\phanloairac.exe --eval du-lieu/test-la
+Xem docs/HUONG-DAN.md trước khi nối cảm biến D2.
+
+Demo và webcam trong menu tự lưu CSV ở Documents\NOVA\Nhat-ky. Mỗi phiên có một thư mục riêng chứa luot.csv. Khi chạy lệnh trực tiếp, thêm --log để ghi kết quả. Chế độ hẹn giờ chỉ ghi chu kỳ servo, chưa xác nhận rác đã rơi.

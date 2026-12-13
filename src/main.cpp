@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: MIT
 #include "vision.hpp"
 #include "serial.hpp"
+#include "journal.hpp"
+#include "log_path.hpp"
 #include <opencv2/highgui.hpp>
+#include <opencv2/imgproc.hpp>
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/videoio.hpp>
 #include <filesystem>
 #include <fstream>
+#include <chrono>
 #include <iomanip>
 #include <iostream>
 #include <memory>
@@ -20,7 +24,7 @@ namespace fs = std::filesystem;
 enum class Mode { Camera, Image, Demo, Evaluate };
 struct Options {
     Mode mode = Mode::Camera;
-    fs::path model_dir = "model", input;
+    fs::path model_dir = "model", input, log_dir;
     std::string port;
     int camera = 0, stable = 8, empty = 6;
     float threshold = .85f;
@@ -28,8 +32,11 @@ struct Options {
 };
 
 void help() {
-    std::cout << "phanloairac [--camera N] [--port COM3] [--model DIR]\n"
+    std::cout << "phanloairac --collect DIR [camera_index]\n"
+                 "phanloairac [--camera N] [--port COM3] [--model DIR]\n"
                  "phanloairac --image FILE | --demo [--show] | --eval DIR [--csv]\n"
+                 "  --log          save demo/webcam cycles to Documents/NOVA/Nhat-ky (Windows) or nhat-ky\n"
+                 "  --log-dir DIR  use a custom parent directory for each new session instead\n"
                  "  --csv          one row for each evaluated image, written to stdout\n"
                  "  --threshold P  confidence in (0.5,1], default 0.85\n"
                  "  --stable N     consecutive object frames, default 8\n"
@@ -71,7 +78,12 @@ Options options(int argc, char **argv) {
             o.show = true;
         else if (arg == "--csv")
             o.csv = true;
-        else if (arg == "--port") {
+        else if (arg == "--log" || arg == "--log-dir") {
+            if (!o.log_dir.empty())
+                throw std::invalid_argument("Chi chon mot noi ghi CSV.");
+            o.log_dir = arg == "--log" ? default_log_dir() : fs::path(value());
+            if (o.log_dir.empty()) throw std::invalid_argument("Thieu thu muc ghi CSV.");
+        } else if (arg == "--port") {
             o.port = value();
             if (o.port.empty())
                 throw std::invalid_argument("Cong serial trong.");
@@ -90,6 +102,8 @@ Options options(int argc, char **argv) {
         } else
             throw std::invalid_argument("Tuy chon khong hop le: " + arg);
     }
+    if (!o.log_dir.empty() && o.mode != Mode::Camera && o.mode != Mode::Demo)
+        throw std::invalid_argument("--log / --log-dir chi dung voi webcam hoac demo.");
     if (o.show && o.mode != Mode::Demo)
         throw std::invalid_argument("--show dung cung --demo.");
     if (o.csv && o.mode != Mode::Evaluate)
@@ -106,14 +120,14 @@ Scores photo(Model &model, const Routes &routes, const fs::path &file) {
     return classify(model, routes, mat);
 }
 
-int demo(Model &model, const Routes &routes, const Options &o, Gate &gate) {
+int demo(Model &model, const Routes &routes, const Options &o) {
     auto file = o.model_dir / "demo.txt";
     std::ifstream list(file);
     if (!list)
         throw std::runtime_error("Khong tim thay " + file.string());
     std::cout << "Demo dung diem AI tu anh tinh; moi anh duoc giu qua nhieu khung.\n";
     int total = 0;
-    std::array<int, 4> counts{};
+    Session session(routes, Run::Demo, o.threshold, o.stable, o.empty, o.log_dir);
     const std::string title = "Phan loai rac - Demo";
     if (o.show)
         cv::namedWindow(title, cv::WINDOW_AUTOSIZE);
@@ -134,11 +148,10 @@ int demo(Model &model, const Routes &routes, const Options &o, Gate &gate) {
                   << best.score * 100 << "%";
         int actions = 0;
         for (int j = 0; j < std::max(o.empty, o.stable) + 3; ++j) {
-            int bin = gate.observe(best);
+            int bin = session.observe(best);
             if (bin) {
                 ++actions;
                 ++total;
-                ++counts[bin];
                 std::cout << " -> thung " << bin;
             }
             if (o.show) {
@@ -146,8 +159,8 @@ int demo(Model &model, const Routes &routes, const Options &o, Gate &gate) {
                 if (actions)
                     status += "Da chon thung " + std::to_string(best.bin);
                 else
-                    status += gate.armed() ? "San sang nhan vat" : "Cho khay trong";
-                cv::imshow(title, camera_view(frame, routes, scores, status, false, counts));
+                    status += session.gate().armed() ? "San sang nhan vat" : "Cho khay trong";
+                cv::imshow(title, camera_view(frame, routes, scores, status, false, session.counts()));
                 int key = cv::waitKey(105) & 255;
                 if (key == 'q' || key == 'Q' || key == 27 ||
                     cv::getWindowProperty(title, cv::WND_PROP_VISIBLE) < 1)
@@ -165,26 +178,15 @@ int demo(Model &model, const Routes &routes, const Options &o, Gate &gate) {
     return 0;
 }
 
-void csv_text(std::ostream &out, const std::string &value) {
-    out << '"';
-    // Excel may interpret user-chosen filenames or labels as formulas.
-    auto first = value.find_first_not_of(' ');
-    if (first != std::string::npos && std::string("=+-@\t\r\n").find(value[first]) != std::string::npos)
-        out << '\'';
-    for (char c : value) {
-        if (c == '"')
-            out << '"';
-        out << c;
-    }
-    out << '"';
-}
-
 int evaluate(Model &model, const Routes &routes, const Options &o) {
-    int matrix[4][4]{}, total = 0, correct = 0, accepted = 0, accepted_correct = 0;
+    int matrix[5][5]{}, total = 0, correct = 0, accepted = 0, accepted_correct = 0;
     const std::set<std::string> formats = {".jpg", ".jpeg", ".png", ".bmp", ".ppm"};
     if (o.csv)
         std::cout << "tep,nhan_that,du_doan,diem,dat_nguong,dung\n";
-    for (int real = 0; real < 4; ++real) {
+    for (int real = 0; real < routes.classes; ++real) {
+        if (!fs::exists(o.input / routes.name[real]) &&
+            (real == 4 || (fs::is_directory(o.input / "vat_la") && !fs::exists(o.input / routes.name[0]))))
+            continue;
         std::vector<fs::path> files;
         for (const auto &entry : fs::directory_iterator(o.input / routes.name[real])) {
             std::string ext = entry.path().extension().string();
@@ -217,15 +219,17 @@ int evaluate(Model &model, const Routes &routes, const Options &o) {
             }
         }
     }
+    if (!total)
+        throw std::runtime_error("Khong co anh kiem tra.");
     if (o.csv)
         return std::cout ? 0 : 1;
-    std::cout << "Hang = nhan that; cot = du doan. Thu tu 0..3:";
-    for (const auto &name : routes.name)
-        std::cout << " " << name;
+    std::cout << "Hang = nhan that; cot = du doan. Thu tu:";
+    for (int i = 0; i < routes.classes; ++i)
+        std::cout << " " << routes.name[i];
     std::cout << "\n";
-    for (const auto &row : matrix) {
-        for (int n : row)
-            std::cout << std::setw(5) << n;
+    for (int i = 0; i < routes.classes; ++i) {
+        for (int j = 0; j < routes.classes; ++j)
+            std::cout << std::setw(5) << matrix[i][j];
         std::cout << "\n";
     }
     std::cout << "Top-1: " << correct << "/" << total << "\nDat nguong: " << accepted << "/" << total
@@ -233,7 +237,7 @@ int evaluate(Model &model, const Routes &routes, const Options &o) {
     return 0;
 }
 
-int live(Model &model, const Routes &routes, const Options &o, Gate &gate) {
+int live(Model &model, const Routes &routes, const Options &o) {
     cv::VideoCapture camera(o.camera);
     if (!camera.isOpened())
         throw std::runtime_error(
@@ -241,50 +245,111 @@ int live(Model &model, const Routes &routes, const Options &o, Gate &gate) {
     std::unique_ptr<Board> board;
     if (!o.port.empty())
         board = std::make_unique<Board>(o.port);
-    std::array<int, 4> counts{};
-    const std::string title = "Phan loai rac";
+    const auto run = !board ? Run::Webcam : board->sensor() ? Run::Sensor : Run::Timer;
+    Session session(routes, run, o.threshold, o.stable, o.empty, o.log_dir);
+    const auto &gate = session.gate();
+    const std::string title = !board ? "NOVA - Mo phong" :
+        (board->sensor() ? "NOVA - Xac nhan bang cam bien" : "NOVA - Chi dem chu ky servo");
     cv::namedWindow(title, cv::WINDOW_AUTOSIZE);
     std::cout << (board ? "Arduino da san sang." : "Mo phong: khong gui USB.")
               << " Bat dau voi khay trong. Q/Esc de thoat.\n";
-    for (;;) {
-        cv::Mat frame;
-        if (!camera.read(frame) || frame.empty())
-            throw std::runtime_error("Mat hinh webcam. Kiem tra khay truoc khi chay lai.");
-        if (board) {
-            int done = board->poll();
-            if (done) {
-                ++counts[done];
-                std::cout << "DONE " << done << std::endl;
+    bool serial_io = false;
+    try {
+        for (;;) {
+            cv::Mat frame;
+            if (!camera.read(frame) || frame.empty())
+                throw std::runtime_error("Mat hinh webcam. Kiem tra khay truoc khi chay lai.");
+            if (board) {
+                serial_io = true;
+                int done = board->poll();
+                serial_io = false;
+                if (done) {
+                    session.done(done);
+                    std::cout << "DONE " << done << std::endl;
+                }
             }
-        }
-        Scores scores = classify(model, routes, frame);
-        if (!board || !board->busy()) {
-            int action = gate.observe(strongest(scores));
-            if (action) {
-                if (board)
-                    board->start(action);
-                else
-                    ++counts[action];
-                std::cout << (board ? "SORT " : "MO PHONG ") << action << " / " << routes.name[action]
-                          << std::endl;
+            Scores scores = classify(model, routes, frame);
+            auto top = strongest(scores);
+            if (!board || !board->busy()) {
+                int action = session.observe(top);
+                if (action) {
+                    if (board) {
+                        serial_io = true;
+                        board->start(action);
+                        serial_io = false;
+                    }
+                    std::cout << (board ? "SORT " : "MO PHONG ") << action << " / " << routes.name[action]
+                              << std::endl;
+                }
             }
+            std::string status;
+            if (board && board->busy())
+                status = "Dang chay chu ky servo...";
+            else if (top.bin == 4 || top.score < o.threshold)
+                status = "Chua nhan dien - lay vat ra";
+            else if (gate.armed())
+                status = "Dat mot vat vao khay   " + std::to_string(gate.progress()) + "/" +
+                         std::to_string(o.stable);
+            else
+                status =
+                    "De khay trong   " + std::to_string(gate.progress()) + "/" + std::to_string(o.empty);
+            cv::imshow(title, camera_view(frame, routes, scores, status, static_cast<bool>(board), session.counts()));
+            int key = cv::waitKey(1) & 255;
+            if (key == 'q' || key == 'Q' || key == 27 ||
+                cv::getWindowProperty(title, cv::WND_PROP_VISIBLE) < 1)
+                break;
         }
-        std::string status;
-        if (board && board->busy())
-            status = "Dang chay chu ky servo...";
-        else if (gate.armed())
-            status = "Dat mot vat vao khay   " + std::to_string(gate.progress()) + "/" +
-                     std::to_string(o.stable);
-        else
-            status =
-                "De khay trong   " + std::to_string(gate.progress()) + "/" + std::to_string(o.empty);
-        cv::imshow(title, camera_view(frame, routes, scores, status, static_cast<bool>(board), counts));
-        int key = cv::waitKey(1) & 255;
-        if (key == 'q' || key == 'Q' || key == 27 ||
-            cv::getWindowProperty(title, cv::WND_PROP_VISIBLE) < 1)
-            break;
+    } catch (const BoardFault &fault) {
+        session.stop(fault.code == BoardFault::Blocked ? Result::Blocked :
+                     fault.code == BoardFault::NoDrop ? Result::NoDrop : Result::Timeout);
+        throw;
+    } catch (...) {
+        session.stop(serial_io ? Result::SerialError : Result::Interrupted);
+        throw;
     }
+    session.stop();
     return 0;
+}
+
+// Capture is a separate mode. Only a deliberate key press writes a frame.
+int collect(const fs::path &base, int index) {
+    cv::VideoCapture camera(index);
+    if (!camera.isOpened())
+        throw std::runtime_error("Khong mo duoc webcam.");
+    const char *names[] = {"nen_trong", "lon_nuoc_ngot", "giay", "vo_bim_bim", "vat_la"};
+    auto stamp = std::chrono::system_clock::now().time_since_epoch().count();
+    auto folder = base / ("session-" + std::to_string(stamp));
+    if (!fs::create_directories(folder))
+        throw std::runtime_error("Can thu muc moi.");
+    const std::string title = "NOVA - Thu mau";
+    cv::Mat frame;
+    int count = 0;
+    std::string feedback = "Q: thoat";
+    while (camera.read(frame) && !frame.empty()) {
+        int side = std::min(frame.cols, frame.rows);
+        auto roi = frame(cv::Rect((frame.cols-side)/2, (frame.rows-side)/2, side, side));
+        cv::Mat view;
+        cv::resize(roi, view, {640,640});
+        cv::rectangle(view, {0,0,640,70}, cv::Scalar(25,25,25), cv::FILLED);
+        cv::putText(view, "0 Trong   1 Lon   2 Giay   3 Vo bim bim   4 Vat la",
+                    {10,26}, cv::FONT_HERSHEY_SIMPLEX, .6, {255,255,255}, 1);
+        cv::putText(view, feedback, {10,55}, cv::FONT_HERSHEY_SIMPLEX, .6, {120,255,170}, 1);
+        cv::imshow(title,view);
+        int key = cv::waitKey(20) & 255;
+        if (key == 27 || key == 'q' || key == 'Q' || cv::getWindowProperty(title,cv::WND_PROP_VISIBLE)<1)
+            return 0;
+        if (key < '0' || key > '4')
+            continue;
+        auto dir = folder / names[key-'0'];
+        fs::create_directories(dir);
+        auto file = dir / (std::to_string(++count) + ".jpg");
+        cv::Mat sample;
+        cv::resize(roi, sample, {224,224});
+        if (!cv::imwrite(file.string(),sample))
+            throw std::runtime_error("Khong luu duoc anh.");
+        feedback = "Da luu " + std::to_string(count) + " / " + names[key-'0'];
+    }
+    throw std::runtime_error("Mat hinh webcam.");
 }
 
 int main(int argc, char **argv) {
@@ -293,8 +358,10 @@ int main(int argc, char **argv) {
         return 0;
     }
     try {
+        if ((argc == 3 || argc == 4) && std::string(argv[1]) == "--collect")
+            return collect(argv[2], argc == 4 ? integer(argv[3]) : 0);
         auto o = options(argc, argv);
-        Gate gate(o.threshold, o.stable, o.empty);
+        Gate(o.threshold, o.stable, o.empty); // Validate before opening any device.
         std::ifstream labels(o.model_dir / "labels.txt"), map(o.model_dir / "bins.txt");
         if (!labels || !map)
             throw std::runtime_error(
@@ -303,21 +370,21 @@ int main(int argc, char **argv) {
         auto path = (o.model_dir / "model_unquant.tflite").string();
         if (!fs::is_regular_file(path))
             throw std::runtime_error("Thieu " + path);
-        Model model(path.c_str());
+        Model model(path.c_str(), routes.classes);
         if (o.mode == Mode::Demo)
-            return demo(model, routes, o, gate);
+            return demo(model, routes, o);
         if (o.mode == Mode::Evaluate)
             return evaluate(model, routes, o);
         if (o.mode == Mode::Image) {
             auto scores = photo(model, routes, o.input);
-            for (int i = 0; i < 4; ++i)
+            for (int i = 0; i < routes.classes; ++i)
                 std::cout << routes.name[i] << "  " << std::fixed << std::setprecision(2)
                           << 100 * scores[i] << "%\n";
             auto best = strongest(scores);
             std::cout << (best.score < o.threshold ? "Chua chac" : routes.name[best.bin]) << "\n";
             return 0;
         }
-        return live(model, routes, o, gate);
+        return live(model, routes, o);
     } catch (const std::exception &e) {
         std::cerr << "Loi: " << e.what() << "\n";
         return 1;

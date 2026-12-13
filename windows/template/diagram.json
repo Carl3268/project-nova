@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "author": "Project N.O.V.A.",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "wokwi-arduino-uno",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "id": "chute",
+      "type": "wokwi-servo",
+      "top": -15,
+      "left": 405,
+      "attrs": {
+        "hornColor": "#0284c7"
+      }
+    },
+    {
+      "id": "gate",
+      "type": "wokwi-servo",
+      "top": 135,
+      "left": 405,
+      "attrs": {
+        "hornColor": "#ea580c"
+      }
+    },
+    {
+      "id": "drop",
+      "type": "wokwi-pushbutton",
+      "top": -95,
+      "left": 205,
+      "attrs": {
+        "label": "DROP",
+        "color": "green"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "uno:9",
+      "chute:PWM",
+      "#0284c7",
+      []
+    ],
+    [
+      "uno:5V",
+      "chute:V+",
+      "red",
+      []
+    ],
+    [
+      "uno:GND.2",
+      "chute:GND",
+      "black",
+      []
+    ],
+    [
+      "uno:10",
+      "gate:PWM",
+      "#ea580c",
+      []
+    ],
+    [
+      "uno:5V",
+      "gate:V+",
+      "red",
+      []
+    ],
+    [
+      "uno:GND.2",
+      "gate:GND",
+      "black",
+      []
+    ],
+    [
+      "uno:2",
+      "drop:1.l",
+      "green",
+      []
+    ],
+    [
+      "uno:GND.1",
+      "drop:2.l",
+      "black",
+      []
+    ]
+  ]
+}

@@ -158,9 +158,14 @@ Board::Board(const std::string &port) : port_(std::make_unique<Port>()) {
             next_ping = Clock::now() + 300ms;
         }
         std::string line;
-        while (next_line(line))
-            if (line == "RAC1 READY")
+        while (next_line(line)) {
+            if (line == "RAC1 READY" || line == "RAC1 SENSOR") {
+                sensor_ = line == "RAC1 SENSOR";
                 return;
+            }
+            if (line == "ERR RESET")
+                throw std::runtime_error("Kiem tra khay va cam bien, sau do reset bo.");
+        }
         std::this_thread::sleep_for(15ms);
     }
     throw std::runtime_error(
@@ -180,8 +185,12 @@ int Board::poll() {
     int completed = 0;
     std::string line;
     while (next_line(line)) {
-        if (line == "RAC1 READY")
+        if (line == (sensor_ ? "RAC1 SENSOR" : "RAC1 READY"))
             continue; // An extra HELLO may already be in flight.
+        if (line == "ERR BLOCKED")
+            throw BoardFault(BoardFault::Blocked, "Tia bi chan. Kiem tra mang va cam bien, sau do reset bo.");
+        if (line == "ERR NO_DROP")
+            throw BoardFault(BoardFault::NoDrop, "Chua xac nhan vat roi. Kiem tra khay va cam bien, sau do reset bo.");
         if (busy() && line == "DONE " + std::to_string(pending_)) {
             completed = pending_;
             pending_ = 0;
@@ -190,6 +199,6 @@ int Board::poll() {
         }
     }
     if (busy() && Clock::now() >= deadline_)
-        throw std::runtime_error("Het 4 giay cho DONE. Dung gui lenh, kiem tra vat va nguon servo.");
+        throw BoardFault(BoardFault::Timeout, "Het 4 giay cho DONE. Dung gui lenh, kiem tra vat va nguon servo.");
     return completed;
 }

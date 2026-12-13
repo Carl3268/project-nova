@@ -22,7 +22,7 @@ file(COPY "${OV_LICENSES}/" DESTINATION "${DEST}/licenses/OpenVINO")
 file(COPY "${root}/licenses/" DESTINATION "${DEST}/licenses")
 file(COPY "${root}/LICENSE" "${root}/NOTICE.md" "${CMAKE_CURRENT_LIST_DIR}/Chay.cmd"
           "${CMAKE_CURRENT_LIST_DIR}/BAT-DAU.txt" DESTINATION "${DEST}")
-file(COPY "${root}/du-lieu/test" "${root}/du-lieu/test-moi" "${root}/du-lieu/nguon.csv"
+file(COPY "${root}/du-lieu/test" "${root}/du-lieu/test-moi" "${root}/du-lieu/test-la" "${root}/du-lieu/nguon.csv"
      DESTINATION "${DEST}/du-lieu")
 foreach(f IN ITEMS model_unquant.tflite labels.txt bins.txt demo.txt)
   file(COPY "${root}/model/${f}" DESTINATION "${DEST}/model")
