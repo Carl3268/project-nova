@@ -6,7 +6,7 @@
 
 ## Tổng quan dự án
 
-**Bản 1.4** tự ghi kết quả từng lượt vào CSV. Bạn có thể thử cả ba thùng bằng ảnh mẫu, không cần lắp mạch.
+**Bản 1.4** tự ghi kết quả từng lượt vào CSV. Có thể thử cả ba thùng bằng ảnh mẫu, không cần lắp mạch.
 
 **N.O.V.A.** là dự án mã nguồn mở ứng dụng học máy, thị giác máy tính và điều khiển nhúng để nhận dạng và phân loại rác tự động. Hệ thống kết hợp mô hình nhận dạng ảnh, chương trình suy luận bằng C++17 và cơ cấu phân loại điều khiển qua Arduino. Dự án hướng tới môi trường giáo dục STEM, cho phép huấn luyện, đánh giá và mô phỏng trước khi triển khai phần cứng.
 
