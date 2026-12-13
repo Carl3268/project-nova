@@ -8,7 +8,7 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[2]
 DLLS = ("opencv_world4110", "openvino", "openvino_intel_cpu_plugin",
-        "openvino_tensorflow_lite_frontend", "tbb12", "tbbbind_2_5")
+        "openvino_tensorflow_lite_frontend", "openvino_ir_frontend", "tbb12", "tbbbind_2_5")
 TEMPLATE = ("NOVA.txt", ".vscode/tasks.json", ".vscode/extensions.json")
 
 
@@ -39,7 +39,8 @@ def collect(runtime):
         add(name)
     for pattern in ['src/*.cpp', 'src/*.hpp', 'engine/*.cpp', 'engine/*.hpp',
                     'tests/*.cpp', 'tests/*.cmake', 'windows/launcher/*.cpp',
-                    'windows/launcher/*.py', 'windows/*.cmake', 'licenses/*.txt']:
+                    'windows/launcher/*.py', 'windows/*.cmake', 'licenses/*.txt',
+                    'training/*.py', 'training/*.csv', 'training/*.md']:
         for path in ROOT.glob(pattern):
             add(path.relative_to(ROOT).as_posix())
     for name in ('HUONG-DAN.md', 'NHAT-KY.md', 'DONG-GOI.md', 'giao-dien.png',
@@ -51,7 +52,8 @@ def collect(runtime):
     for name in ('Chay.cmd', 'BAT-DAU.txt'):
         add(name, src='windows/' + name)
         add('windows/' + name)
-    for name in ('bins.txt', 'labels.txt', 'demo.txt', 'model_unquant.tflite'):
+    for name in ('bins.txt', 'labels.txt', 'demo.txt', 'model_unquant.tflite',
+                 'school.bin', 'dinov2.xml', *(f'dinov2.bin.0{i}' for i in range(5))):
         add('model/' + name, run=True)
     with (ROOT / 'du-lieu/nguon.csv').open(encoding='utf-8-sig', newline='') as data:
         for row in csv.DictReader(data):

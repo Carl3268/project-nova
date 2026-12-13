@@ -1,8 +1,10 @@
-N.O.V.A. 1.6 · Nhận diện bút, giấy và vở trên máy tính
+N.O.V.A. 1.7 · Nhận diện bút, giấy và vở trên máy tính
 
 Mở Chay.cmd để chạy demo, thử webcam hoặc kiểm tra 153 ảnh.
 Để xem một ảnh, mở PowerShell ở đây rồi chạy
 .\Chay.cmd --image du-lieu/test/giay/trashnet-paper83.jpg --show
 
-Đưa một vật vào giữa hình. Đổi vật rồi nhấn Space nếu nền khó nhận diện.
+Giữ vật ở giữa khung. Z đổi độ phóng và xóa mẫu. C hiệu chỉnh theo phòng.
+Nhấn Space lần lượt khi không cầm vật, cầm bút, giấy rời và vở.
+Cất vở, nhấn Space để bắt đầu. R xóa mẫu. Mẫu tự mất khi đóng webcam.
 Nhấn Q hoặc Esc để quay lại. Xem README.md và docs/HUONG-DAN.md để biết thêm.

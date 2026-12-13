@@ -13,7 +13,7 @@ endif()
 file(MAKE_DIRECTORY "${DEST}/bin" "${DEST}/licenses/OpenCV" "${DEST}/licenses/OpenVINO")
 file(COPY_FILE "${APP}" "${DEST}/bin/phanloairac.exe")
 file(COPY_FILE "${CV_DLL}" "${DEST}/bin/opencv_world4110.dll")
-foreach(dll IN ITEMS openvino openvino_intel_cpu_plugin openvino_tensorflow_lite_frontend tbb12 tbbbind_2_5)
+foreach(dll IN ITEMS openvino openvino_intel_cpu_plugin openvino_tensorflow_lite_frontend openvino_ir_frontend tbb12 tbbbind_2_5)
   file(COPY "${OV_BIN}/${dll}.dll" DESTINATION "${DEST}/bin")
 endforeach()
 file(COPY_FILE "${root}/licenses/OpenCV-4.11.txt" "${DEST}/licenses/OpenCV/LICENSE")
@@ -24,7 +24,8 @@ file(COPY "${root}/LICENSE" "${root}/NOTICE.md" "${CMAKE_CURRENT_LIST_DIR}/Chay.
           "${CMAKE_CURRENT_LIST_DIR}/BAT-DAU.txt" DESTINATION "${DEST}")
 file(COPY "${root}/du-lieu/test" "${root}/du-lieu/test-moi" "${root}/du-lieu/test-la" "${root}/du-lieu/nguon.csv"
      DESTINATION "${DEST}/du-lieu")
-foreach(f IN ITEMS model_unquant.tflite labels.txt bins.txt demo.txt)
+foreach(f IN ITEMS model_unquant.tflite labels.txt bins.txt demo.txt school.bin dinov2.xml
+                   dinov2.bin.00 dinov2.bin.01 dinov2.bin.02 dinov2.bin.03 dinov2.bin.04)
   file(COPY "${root}/model/${f}" DESTINATION "${DEST}/model")
 endforeach()
 get_filename_component(parent "${DEST}" DIRECTORY)

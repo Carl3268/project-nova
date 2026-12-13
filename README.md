@@ -2,9 +2,17 @@
 
 **Nhận diện đồ dùng học tập qua webcam hoặc ảnh trên máy** · C++17 · OpenCV · OpenVINO
 
-**[Tải NOVA.exe cho Windows x64 · 1.6.0](https://github.com/Carl3268/project-nova/releases/download/v1.6.0/NOVA.exe)** · [SHA-256](https://github.com/Carl3268/project-nova/releases/download/v1.6.0/NOVA.exe.sha256) · [Mã nguồn](src/)
+**[Tải NOVA.exe cho Windows x64 · 1.7.0](https://github.com/Carl3268/project-nova/releases/download/v1.7.0/NOVA.exe)** · [SHA-256](https://github.com/Carl3268/project-nova/releases/download/v1.7.0/NOVA.exe.sha256) · [Mã nguồn](src/)
 
 N.O.V.A. hiển thị ba nhóm **Bút, Giấy, Vở**. Chương trình chạy ngoại tuyến trên CPU. Mỗi lần đưa một vật vào giữa khung hình. Với vở, nên để camera nhìn rõ cả bìa và gáy. Một trang mở chiếm hết khung hình dễ bị nhầm thành giấy rời.
+
+## Khi cầm vật trước webcam trong phòng học
+
+1. Chọn **Mở webcam**. Giữ vật ở giữa, chiều dài khoảng **2/3 ô vuông**. Mặc định là **1,5×**. Nhấn **Z** để đổi lần lượt sang **2×**, **1×** rồi **1,5×**. Hãy thử **2×** nếu bút còn nhỏ.
+2. Để máy làm quen với phòng, nhấn **C** trong cửa sổ webcam. Bạn vẫn ngồi tại chỗ. Nhấn **Space** một lần ở mỗi bước khi ảnh đã rõ, theo thứ tự **không cầm vật → bút → giấy rời → vở đóng bìa**. Để lộ mép tờ giấy và gáy vở. Nếu hai mẫu quá giống nhau, máy sẽ yêu cầu lấy lại mẫu.
+3. Cất vở và nhấn **Space** để bắt đầu. Đưa từng món vào khung, giữ yên đến khi bộ đếm tăng. Nhấn **Space** để chuyển lượt nếu máy chưa tự chuyển.
+
+Hiệu chỉnh là tùy chọn. Trong lúc lấy mẫu, máy tạm dừng đếm và chỉ giữ đặc trưng ảnh trong RAM. **C** hủy khi đang lấy mẫu. **R**, đổi mức zoom hoặc đóng webcam sẽ xóa mẫu. Nút **Thu mẫu** ở cửa sổ chính là chức năng khác, dùng để lưu ảnh phục vụ huấn luyện sau này.
 
 ## Chạy thử trong một phút
 
@@ -18,7 +26,7 @@ Mở **NOVA.exe** và chọn một cách thử. Nếu Windows báo thiếu MSVCP
 
 Nhấn **Q** hoặc **Esc** để trở về. Bật **Tự lưu CSV khi nhận diện** và chọn **Mở nhật ký** sau khi kết thúc để xem bảng kết quả.
 
-![Giao diện Linux nhận diện bút trên ảnh minh họa từ tập học](docs/giao-dien.png)
+![Giao diện minh họa của bản 1.6 trên Linux, dùng ảnh bút trong tập học](docs/giao-dien.png)
 
 ## Đọc kết quả
 
@@ -28,20 +36,24 @@ Webcam ghi nhận khi cùng một nhóm đạt ngưỡng **8 khung liên tiếp*
 
 ## Kết quả trên ảnh tĩnh
 
-Chọn **Kiểm tra 153 ảnh** để chạy ba bộ ảnh. Bảng dưới tính một lượt đúng khi dự đoán đúng nhóm và đạt ngưỡng 85%. Các ảnh khác dùng để kiểm tra khả năng bỏ qua vật ngoài ba nhóm.
+Bản 1.6 hay nhận nhầm cả căn phòng là vở. Bản 1.7 kết hợp đặc trưng MobileNetV2 của Teachable Machine với DINOv2, chú ý thêm vùng giữa ảnh và dùng bộ phân loại mới được học với trọng số cân bằng giữa các lớp. Mô hình lớn hơn nên có thể chạy chậm hơn trên CPU.
 
-| Nhóm | Kết quả ở ngưỡng 85% |
-|---|---:|
-| Bút | 8/9 |
-| Giấy rời | 24/28 |
-| Vở | 9/12 |
-| Bỏ qua đúng | 96/104 |
+Chọn **Kiểm tra 153 ảnh** để chạy lại bảng sau. Các số đo dùng ngưỡng **85%**, chưa hiệu chỉnh webcam. Mỗi vật phải đúng nhãn và đạt ngưỡng. Với ảnh ngoài ba nhóm, kết quả mong đợi là **Chưa nhận diện**.
 
-Tập kiểm tra có ít mẫu bút và vở. Một số ảnh đã được dùng để phân tích lỗi khi phát triển và làm demo. Trên chín ảnh mới chỉ đánh giá sau khi chốt mô hình, ứng dụng nhận đúng 2/3 ảnh bút và 3/6 ảnh vở. Có ảnh chứa cả hai vật. Kết quả này chưa phản ánh độ chính xác trên webcam của bạn.
+| Nhóm | 1.6 | 1.7 |
+|---|---:|---:|
+| Bút | 8/9 | 8/9 |
+| Giấy rời | 24/28 | 26/28 |
+| Vở | 9/12 | 10/12 |
+| Bỏ qua đúng | 96/104 | 103/104 |
+
+Một số ảnh ở trên từng dùng khi phân tích lỗi hoặc trình diễn. Trên **52 ảnh thật khác** để riêng, bản 1.7 nhận đúng **20/21 bút**, **14/15 tờ giấy** và bỏ qua **15/16 cảnh phòng**. Một cảnh bị nhận nhầm là bút. Bộ này chưa có vở. [Xem cách thử và các trường hợp nhầm trên ảnh ghép](training/README.md). Các số liệu trên ảnh tĩnh chưa đo được ảnh hưởng của bàn tay, chuyển động hoặc ánh sáng webcam tại lớp.
 
 ## Học lại mô hình và phát triển
 
-Bấm **Thu mẫu** rồi nhấn **1** để lưu ảnh bút, **2** cho giấy, **3** cho vở. Mở [PhanLoaiRac.tm](PhanLoaiRac.tm) trong Teachable Machine để bổ sung ảnh và huấn luyện lại. Gói gồm 535 ảnh học, trong đó có 13 ảnh bút và 26 ảnh vở. Các ảnh mới lấy từ Wikimedia Commons. Nguồn và giấy phép của từng ảnh có trong [bảng dữ liệu](du-lieu/nguon.csv).
+Bấm **Thu mẫu** rồi nhấn **1** để lưu ảnh bút, **2** cho giấy, **3** cho vở. Mở [PhanLoaiRac.tm](PhanLoaiRac.tm) trong Teachable Machine để thử huấn luyện trên 535 ảnh của dự án. [Nguồn và giấy phép ảnh](du-lieu/nguon.csv).
+
+Ứng dụng mặc định dùng thêm DINOv2 và trọng số [học bằng Python](training/README.md). Tệp `.tm` và bản TensorFlow.js cũ vẫn được giữ riêng. Mô hình xuất trực tiếp bằng Teachable Machine có thể cho kết quả khác ứng dụng 1.7.
 
 Chọn **Xuất dự án cho VS Code** để lấy mã nguồn và thư mục chạy sẵn. Mở thư mục vừa xuất trong VS Code, chọn **Terminal → Run Task** hoặc chạy trong PowerShell.
 

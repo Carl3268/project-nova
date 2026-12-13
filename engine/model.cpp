@@ -2,12 +2,101 @@
 #include "model.hpp"
 #include <openvino/openvino.hpp>
 #include <algorithm>
+#include <array>
+#include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <numeric>
 #include <stdexcept>
+#include <string>
+
+namespace fs = std::filesystem;
+namespace {
+constexpr int pixels = 224 * 224;
+constexpr int mobile = 1280;
+constexpr int channels = 384;
+constexpr int tokens = 256;
+constexpr int dims = mobile + 3 * channels;
+static_assert(dims == Model::feature_count);
+
+void read_exact(const fs::path &p, void *dst, std::size_t n) {
+    std::ifstream file(p, std::ios::binary);
+    if (!file.read(static_cast<char *>(dst), static_cast<std::streamsize>(n)) || file.peek() != EOF)
+        throw std::runtime_error("Thieu hoac sai kich thuoc tep " + p.filename().string());
+}
+
+ov::InferRequest compile(ov::Core &core, const std::shared_ptr<ov::Model> &net) {
+    auto compiled = core.compile_model(net, "CPU", ov::hint::inference_precision(ov::element::f32),
+                                       ov::hint::performance_mode(ov::hint::PerformanceMode::LATENCY));
+    return compiled.create_infer_request();
+}
+
+void normalize(float *v, int n) {
+    // Four blocks of length 0.5, so their concatenation has unit norm.
+    const double ss = std::inner_product(v, v+n, v, 0.0);
+    const float scale = 0.5f / std::max(1e-6f, static_cast<float>(std::sqrt(ss)));
+    for (int i=0; i<n; ++i) v[i] *= scale;
+}
+} // namespace
 
 struct Model::Impl {
     ov::Core core;
-    ov::CompiledModel compiled;
-    ov::InferRequest request;
+    ov::InferRequest request, dino;
+    bool hybrid = false;
+    std::array<std::array<float, dims+1>, 7> head{};
+
+    void load_school(const fs::path &dir) {
+        read_exact(dir/"school.bin", head.data(), sizeof(head));
+        std::ifstream in(dir/"dinov2.xml", std::ios::binary);
+        if (!in) throw std::runtime_error("Thieu dinov2.xml");
+        std::string xml((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        // Join the five chunks in memory, including when running from a read-only folder.
+        constexpr std::size_t bytes = 44111828, chunk = 9000000;
+        ov::Tensor weights(ov::element::u8, {bytes});
+        for (std::size_t off=0; off<bytes; off+=chunk)
+            read_exact(dir/("dinov2.bin.0"+std::to_string(off/chunk)),
+                       weights.data<unsigned char>()+off, std::min(chunk, bytes-off));
+        auto net = core.read_model(xml, weights);
+        if (net->inputs().size()!=1 || net->outputs().size()!=1 ||
+            net->input().get_shape()!=ov::Shape{1,3,224,224} ||
+            net->output().get_shape()!=ov::Shape{1,tokens+1,channels} ||
+            net->output().get_element_type()!=ov::element::f32 ||
+            net->input().get_element_type()!=ov::element::f32)
+            throw std::runtime_error("Sai kich thuoc DINOv2.");
+        dino = compile(core, net);
+        hybrid = true;
+    }
+
+    void predict_school(const float *rgb, float *scores, float *v) {
+        auto image = dino.get_input_tensor();
+        float *input = image.data<float>();
+        constexpr float mean[] = {.485f,.456f,.406f}, stddev[] = {.229f,.224f,.225f};
+        for (int c=0; c<3; ++c)
+            for (int i=0; i<pixels; ++i)
+                input[c*pixels+i] = ((rgb[3*i+c]+1.f)*.5f-mean[c])/stddev[c];
+        dino.infer();
+        auto output = dino.get_output_tensor();
+        const float *data = output.data<float>();
+        float *cls = v+mobile, *all = cls+channels, *center = all+channels;
+        std::copy_n(data, channels, cls);
+        std::fill_n(all, channels*2, 0.f);
+        for (int i=0; i<tokens; ++i) {
+            const float *patch = data + (i+1)*channels;
+            bool middle = i/16>=4 && i/16<12 && i%16>=4 && i%16<12;
+            for (int j=0; j<channels; ++j) {
+                all[j] += patch[j];
+                if (middle) center[j] += patch[j];
+            }
+        }
+        normalize(v,mobile);
+        for (float *part : {cls,all,center}) normalize(part,channels);
+        for (int i=0; i<7; ++i)
+            scores[i] = 1.6f * std::inner_product(v, v+dims, head[i].data()+1, head[i][0]);
+        float peak = *std::max_element(scores,scores+7), sum=0;
+        for (int i=0; i<7; ++i) sum += scores[i] = std::exp(scores[i]-peak);
+        for (int i=0; i<7; ++i) scores[i] /= sum;
+    }
 };
 
 Model::Model(const char *path, int classes) : impl_(std::make_unique<Impl>()) {
@@ -18,27 +107,43 @@ Model::Model(const char *path, int classes) : impl_(std::make_unique<Impl>()) {
         throw std::runtime_error("Can model gom mot dau vao va mot dau ra.");
     const auto input = network->input();
     const auto output = network->output();
-    // Some float TFLite exports allow a dynamic batch. Fix it to one photo.
     const ov::PartialShape image_shape{1, 224, 224, 3};
     if (!input.get_partial_shape().compatible(image_shape) ||
         input.get_element_type() != ov::element::f32 ||
         !output.get_partial_shape().compatible(ov::PartialShape{1, classes}) ||
         output.get_element_type() != ov::element::f32)
-        throw std::runtime_error(
-            "Can model Float32 RGB [1,224,224,3] -> [1,so nhan]. Chon Standard image / Floating point.");
-    network->reshape(ov::PartialShape{1, 224, 224, 3});
-    impl_->compiled =
-        impl_->core.compile_model(network, "CPU", ov::hint::inference_precision(ov::element::f32));
-    impl_->request = impl_->compiled.create_infer_request();
-    if (impl_->request.get_output_tensor().get_shape() != ov::Shape{1, static_cast<size_t>(classes)})
+        throw std::runtime_error("Can model Float32 RGB [1,224,224,3] -> [1,so nhan].");
+    network->reshape(image_shape);
+    const auto dir = fs::path(path).parent_path();
+    if (fs::exists(dir/"school.bin") || fs::exists(dir/"dinov2.xml")) {
+        if (classes!=7) throw std::runtime_error("Bo nhan NOVA can 7 lop.");
+        // Use the pooled MobileNet features, bypassing the 1.6 softmax head.
+        std::shared_ptr<ov::Node> pool;
+        for (const auto &op : network->get_ordered_ops())
+            if (op->get_friendly_name()=="67") pool=op;
+        if (!pool || pool->get_output_shape(0)!=ov::Shape{1,mobile})
+            throw std::runtime_error("Sai MobileNet. Dat model tuy chinh trong thu muc rieng.");
+        network=std::make_shared<ov::Model>(ov::OutputVector{pool->output(0)}, network->get_parameters());
+        impl_->load_school(dir);
+    }
+    impl_->request=compile(impl_->core, network);
+    if (impl_->request.get_output_tensor().get_shape()!=ov::Shape{1,static_cast<size_t>(impl_->hybrid?mobile:classes)})
         throw std::runtime_error("Model khong tra ve dung so diem.");
 }
 Model::~Model() = default;
+bool Model::has_features() const { return impl_->hybrid; }
 
-void Model::predict(const float *rgb, float *scores) {
+void Model::predict(const float *rgb, float *scores, float *features) {
     auto input = impl_->request.get_input_tensor();
     std::copy_n(rgb, input.get_size(), input.data<float>());
     impl_->request.infer();
     auto output = impl_->request.get_output_tensor();
-    std::copy_n(output.data<float>(), output.get_size(), scores);
+    if (!impl_->hybrid) {
+        std::copy_n(output.data<float>(), output.get_size(), scores);
+        return;
+    }
+    std::array<float,dims> scratch;
+    if (!features) features=scratch.data();
+    std::copy_n(output.data<float>(), mobile, features);
+    impl_->predict_school(rgb,scores,features);
 }

@@ -6,7 +6,9 @@ Tài liệu này dùng đường dẫn tính từ thư mục gốc của dự á
 
 [Ghi nhật ký CSV](NHAT-KY.md) · [Đóng gói cho Windows](DONG-GOI.md)
 
-## 1. Thu mẫu và huấn luyện
+## 1. Hiệu chỉnh và thu mẫu
+
+**Hiệu chỉnh nhanh trong webcam** dùng phím **C**. Chọn độ phóng với **Z** trước khi hiệu chỉnh. Nhấn **Space** mỗi lần đổi cảnh theo thứ tự không cầm vật, bút, giấy rời, vở đóng bìa. Cất vở rồi nhấn **Space** để bắt đầu đếm. **R**, đổi độ phóng hoặc đóng cửa sổ sẽ xóa các mẫu. Khi đang lấy mẫu, nhấn **C** để hủy và giữ lại bộ mẫu trước nếu có. Chế độ này chỉ giữ bốn vector đặc trưng trong RAM. Không có ảnh nào được ghi ra đĩa.
 
 Trong **Thu mẫu**, dùng **1** cho bút, **2** cho giấy rời và **3** cho vở. Mỗi lần bấm lưu vùng giữa khung hình thành ảnh 224 × 224 trong `Pictures/NOVA-mau`. Bấm Q để kết thúc. Ảnh thu thêm chỉ có tác dụng sau khi huấn luyện lại.
 
@@ -79,15 +81,14 @@ Giữ thư mục `.venv` sau khi build vì chương trình liên kết với th�
 
 ## 4. Ý tưởng và thuật toán
 
-Mô hình dùng MobileNetV2 để trích 1.280 đặc trưng cho mỗi ảnh, sau đó học lớp ẩn 100 nút ReLU và lớp softmax bảy nhãn. Phiên bản 1.6 giữ nguyên bộ trích đặc trưng, huấn luyện lại phần phân loại bằng thư viện Teachable Machine với seed `nova-16`, 28 epoch, batch 16 và tốc độ học 0,001. Mỗi ảnh học mới có bản gốc và chín biến thể trong quá trình trích đặc trưng, gồm đổi góc, lật, thay đổi vùng cắt, độ sáng và màu. Các biến thể không được tính là ảnh gốc độc lập. Huấn luyện lại bằng giao diện web có thể cho trọng số khác.
-
-Sau khi học, mô hình kết hợp thêm một bộ phân loại ridge để giảm nhầm lẫn giữa giấy và vở. Với X là 886 hàng đặc trưng học chuẩn hóa L2 và Y là nhãn one-hot, trọng số bổ sung là `2 Xᵀ (XXᵀ + 10 I)⁻¹ Y`. Trọng số này tác động lên đặc trưng gốc trước softmax. Hai nút ReLU đối dấu cho mỗi lớp biểu diễn phần tuyến tính, dùng 14 nút không kích hoạt trên tập học. Cả TFLite và TensorFlow.js đã tích hợp bước này. Xuất lại bằng Teachable Machine thông thường sẽ không có phần ridge.
+Bản mặc định 1.7 lấy đầu ra gộp của MobileNetV2 trong tệp TFLite và bỏ qua phần tính điểm cũ của bản 1.6. DINOv2 cung cấp thêm thông tin về cả ảnh và vùng giữa. Xem [dữ liệu và cách huấn luyện](../training/README.md).
 
 | Bước | Chương trình thực hiện |
 |---|---|
-| Đọc ảnh | OpenCV đọc từng khung từ webcam. Cạnh của hình vuông ở giữa bằng cạnh ngắn của khung. Giao diện hiển thị vùng này. |
-| Chuẩn hóa | Thu hình vuông về 224 × 224, đổi BGR sang RGB, chuyển sang Float32 theo `pixel / 127.5 - 1`. |
-| Tính điểm | OpenVINO chạy mô hình TFLite trên CPU. Đầu vào có kích thước `[1,224,224,3]`, đầu ra softmax có kích thước `[1,7]`. Chương trình đọc tên lớp từ `labels.txt` rồi tra `bins.txt` để tìm mã lớp. |
+| Đọc ảnh | Cắt ô vuông ở giữa có cạnh bằng cạnh ngắn chia cho mức phóng. Webcam mặc định 1,5×, ảnh tĩnh 1×. Màn hình hiển thị đúng vùng được phân loại. |
+| Chuẩn hóa | Thu về RGB 224 × 224. MobileNetV2 dùng `pixel / 127.5 - 1`. DINOv2 dùng RGB chia 255, trừ trung bình và chia độ lệch chuẩn từng kênh. |
+| Tính điểm | Chuẩn hóa và ghép bốn nhóm đặc trưng, tính điểm bảy lớp bằng hồi quy logistic đa lớp và softmax. Tra `labels.txt` và `bins.txt` để sắp xếp nhãn. |
+| Hiệu chỉnh tùy chọn | So độ tương đồng cosin với bốn mẫu. Mẫu gần và tách rõ đối thủ mới có trọng số cao. Nếu mọi mẫu đều xa hoặc đồng điểm, giữ nguyên kết quả chung. Ngưỡng nhận nền nghiêm ngặt hơn ngưỡng vật. |
 | Bắt đầu lượt | Webcam sẵn sàng ngay khi mở. Sau mỗi lượt đã tính, cần **6 khung liên tiếp** có nhãn nền trống đạt **0,85**, hoặc nhấn **Space** để bắt đầu lượt mới. |
 | Ghi nhận | Một trong ba nhãn hiển thị phải đứng đầu **8 khung liên tiếp**, mỗi khung đạt ít nhất **0,85**. Đổi nhãn hoặc tụt điểm sẽ ngắt chuỗi. Ảnh tĩnh chỉ xét một lần. |
 
@@ -105,11 +106,11 @@ Sau khi học, mô hình kết hợp thêm một bộ phân loại ridge để g
 
 ## 5. Trình bày quy trình nhận diện
 
-Chạy **Demo**, sau đó đưa từng món vào webcam. Nhãn đứng đầu trong cả bảy lớp quyết định kết quả. Nếu lớp đó bị ẩn hoặc điểm dưới ngưỡng, màn hình báo **Chưa nhận diện**. Ba thanh điểm vẫn giữ nguyên giá trị gốc nên tổng có thể thấp hơn 100%. Nhấn **Space** để chủ động chuyển lượt.
+Chạy **Demo**, sau đó đưa từng món vào webcam. Nhãn đứng đầu trong cả bảy lớp quyết định kết quả. Nếu lớp đó bị ẩn hoặc điểm dưới ngưỡng, màn hình báo **Chưa nhận diện**. Ba thanh điểm chỉ hiển thị ba lớp nên tổng có thể thấp hơn 100%. Điểm là tín hiệu xếp hạng, không bảo đảm tỷ lệ chính xác ngoài thực tế. Nhấn **Space** để chủ động chuyển lượt.
 
 ## 6. Thay mô hình
 
-Trong Teachable Machine, chọn **Export Model → TensorFlow Lite → Floating point**. Đặt `model_unquant.tflite` và `labels.txt` vào thư mục `model-lop`, sao chép `model/bins.txt` vào cùng thư mục. Tên lớp phải khớp chính xác. Dùng `windows.cmd --model model-lop` để thử. Bản TensorFlow.js tương ứng của mô hình mặc định nằm trong `model/tfjs/`.
+Trong Teachable Machine, chọn **Export Model → TensorFlow Lite → Floating point**. Đặt `model_unquant.tflite` và `labels.txt` vào thư mục `model-lop`, sao chép `model/bins.txt` vào cùng thư mục. Tên lớp phải khớp chính xác. Dùng `windows.cmd --model model-lop` để thử. Giữ thư mục này tách khỏi `model/`. Chế độ TFLite riêng chạy trực tiếp đầu ra mạng và không có hiệu chỉnh C. Bản TensorFlow.js trong `model/tfjs/` là bản 1.6.
 
 Mã trong `bins.txt` khác chỉ số đầu ra của mạng. Mã 1, 2, 3 tương ứng với bút, giấy, vở. Mã 0 dùng phát hiện nền trống để bắt đầu lượt mới. Mã 4–6 dùng loại trừ và không cộng vào bộ đếm. Nhật ký thông thường ẩn tên các lớp bị loại. Lệnh kỹ thuật `--eval DIR --csv` giữ nhãn thật và dự đoán của cả bảy lớp để phân tích lỗi.
 
@@ -161,7 +162,7 @@ Khi chạy `--image du-lieu/test/giay/trashnet-paper98.jpg`, bản 1.1 chọn đ
 | `OpenCVConfig.cmake` hoặc `OpenVINOConfig.cmake` không tìm thấy | Mở File Explorer tìm tệp. So sánh với cột đường dẫn ở mục 2, đặt lại hai biến `RAC_...`. Nếu từng đổi compiler, cấu hình lại trong thư mục build mới. Các gói Windows trong hướng dẫn dùng MSVC x64. |
 | Thiếu DLL OpenCV hoặc plugin CPU/TFLite | Với gói chạy sẵn, giải nén cả thư mục và mở `Chay.cmd`. Với bản tự build, giữ nguyên cấu trúc SDK và chạy qua `windows.cmd`. Script gọi `setupvars.bat` rồi thêm thư mục DLL của OpenCV vào PATH của phiên hiện tại. |
 | Camera đen, lỗi mở thiết bị | Đóng Meet, ứng dụng Camera và Preview trên trình duyệt. Kiểm tra quyền camera rồi thử `--camera 0`, `--camera 1`. |
-| Thông báo sai số lớp hoặc kiểu dữ liệu | Xuất lại **Standard image model / TensorFlow Lite / Floating point** có đủ bảy lớp cho bản 1.6 và lấy đúng tệp nhãn đi kèm. Kiểm tra tên giữa `labels.txt` và `bins.txt`. |
+| Thông báo sai số lớp hoặc kiểu dữ liệu | Xuất lại **Standard image model / TensorFlow Lite / Floating point** có đủ bảy lớp nếu dùng bảng nhãn mặc định và lấy đúng tệp nhãn đi kèm. Kiểm tra tên giữa `labels.txt` và `bins.txt`. |
 | Bộ đếm đứng yên | Xem điểm dự đoán, đưa vật ra khỏi hình rồi thử lại. Nếu nền khó nhận, đổi vật và nhấn **Space**. |
 
 ## 10. Bản đồ mã nguồn và dữ liệu
@@ -170,7 +171,9 @@ Khi chạy `--image du-lieu/test/giay/trashnet-paper98.jpg`, bản 1.1 chọn đ
 |---|---|
 | `src/main.cpp` | Đọc tùy chọn, chạy webcam/ảnh/demo, đánh giá mô hình và điều phối chu kỳ. |
 | `src/vision.cpp`, `src/vision.hpp` | Cắt ảnh, chuẩn hóa RGB, hiển thị điểm và trạng thái. |
-| `engine/model.cpp`, `engine/model.hpp` | Đọc, kiểm tra và chạy TFLite bằng OpenVINO C++. |
+| `engine/model.cpp`, `engine/model.hpp` | Đọc, kiểm tra và chạy MobileNetV2 và DINOv2 bằng OpenVINO C++. |
+| `src/calibration.hpp` | Lấy và so khớp bốn mẫu trong phiên webcam. |
+| `training/` | Mã huấn luyện, mã thử trên cảnh phòng và danh sách mã ảnh bổ sung. |
 | `src/sorter.cpp`, `src/sorter.hpp` | Kiểm tra nhãn, ghi nhận và đếm khung liên tiếp. |
 | `src/journal.cpp`, `src/journal.hpp` | Đếm lượt và ghi nhật ký CSV. |
 | `CMakeLists.txt`, `engine/CMakeLists.txt`, `windows.cmd` | Cấu hình, tự biên dịch và chạy. |
@@ -178,14 +181,14 @@ Khi chạy `--image du-lieu/test/giay/trashnet-paper98.jpg`, bản 1.1 chọn đ
 | `PhanLoaiRac.tm`, `du-lieu/train/`, `du-lieu/test/`, `du-lieu/test-moi/` | Dự án huấn luyện, toàn bộ ảnh đã chuẩn bị và ảnh kiểm tra riêng. |
 | `windows/` | Menu chạy, hướng dẫn nhanh, cấu hình build OpenCV và mã đóng gói bản Windows. |
 | `docs/so-sanh.csv` | Kết quả và dấu vân tay SHA-256 cho 108 ảnh khi chạy từng phiên bản. |
-| `model/` | Bản TFLite có trọng số đã học, bản TensorFlow.js tương ứng, nhãn, mã lớp và danh sách ảnh demo. |
+| `model/` | TFLite và TensorFlow.js của bản 1.6, DINOv2 và school.bin cho bản 1.7, nhãn, mã lớp và danh sách ảnh demo. |
 | `du-lieu/nguon.csv`, `NOTICE.md`, `licenses/` | Nguồn từng ảnh, phép biến đổi, nguồn trọng số và các giấy phép. |
 
 ### Cách huấn luyện bản 1.1
 
 Mô hình dùng **MobileNetV2 độ rộng 1,0**, đầu vào RGB 224 × 224, và thư viện mở **@teachablemachine/image 0.8.5** với TensorFlow.js 1.3.1. Mạng nền giữ nguyên trọng số. Global average pooling biến mỗi ảnh thành 1.280 đặc trưng. Phần học thêm gồm Dense 100 nút ReLU và Dense 4 nút softmax. Hàm `train()` của Teachable Machine dùng Adam, 28 epoch, batch 16, learning rate 0,001. Thư viện xáo trộn mẫu với seed `phanloai-lophoc-v2` và giữ khoảng 15% mỗi lớp để theo dõi trong quá trình học. Hai tập kiểm tra ở mục 7 được giữ riêng suốt bước này. [Mã nguồn thư viện học](https://github.com/googlecreativelab/teachablemachine-community/tree/master/libraries/image) · [Mô hình nền](https://storage.googleapis.com/teachable-machine-models/mobilenet_v2_weights_tf_dim_ordering_tf_kernels_1.00_224_no_top/model.json)
 
-Trong 341 ảnh học có **94 ảnh ghép** từ vật và nền của tập học. Bản 1.1 bổ sung **53 ảnh vỏ** gồm 32 vùng bao bì trong bộ Store, 12 ảnh Nicla và 9 vùng ảnh DataCluster. Một số là các góc khác nhau của cùng gói. File `.tm` chứa toàn bộ ảnh và thông số huấn luyện. Trình duyệt có thể chọn mạng nền mặc định khác hoặc chia mẫu khác. Muốn trình diễn đúng các trọng số đã đánh giá, dùng `model/model_unquant.tflite` hoặc `model/tfjs/` đi kèm.
+Trong 341 ảnh học có **94 ảnh ghép** từ vật và nền của tập học. Bản 1.1 bổ sung **53 ảnh vỏ** gồm 32 vùng bao bì trong bộ Store, 12 ảnh Nicla và 9 vùng ảnh DataCluster. Một số là các góc khác nhau của cùng gói. File `.tm` chứa toàn bộ ảnh và thông số huấn luyện. Trình duyệt có thể chọn mạng nền mặc định khác hoặc chia mẫu khác. Nếu cần tái hiện bản 1.1, lấy trọng số từ đúng phiên bản lịch sử.
 
 ### Tạo lại gói Windows
 

@@ -14,7 +14,12 @@ cv::Rect center_square(const cv::Mat &frame) {
 }
 } // namespace
 
-Scores classify(Model &model, const Routes &routes, const cv::Mat &input) {
+cv::Mat webcam_crop(const cv::Mat &frame, int zoom) {
+    const int side = std::max(1, 2 * std::min(frame.cols,frame.rows) / (2 + zoom));
+    return frame(cv::Rect((frame.cols-side)/2,(frame.rows-side)/2,side,side));
+}
+
+Scores classify(Model &model, const Routes &routes, const cv::Mat &input, float *features) {
     if (input.empty() || input.type() != CV_8UC3)
         throw std::runtime_error("Can anh mau BGR 8-bit.");
     cv::Mat square, rgb;
@@ -23,7 +28,7 @@ Scores classify(Model &model, const Routes &routes, const cv::Mat &input) {
     cv::Mat normalized;
     rgb.convertTo(normalized, CV_32FC3, 1.0 / 127.5, -1.0);
     Scores raw{};
-    model.predict(normalized.ptr<float>(), raw.data());
+    model.predict(normalized.ptr<float>(), raw.data(), features);
     return routes.reorder(raw);
 }
 
@@ -110,7 +115,8 @@ std::string percent(float score) {
 } // namespace
 
 cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &scores,
-                    float threshold, View view, const std::array<int, 4> &counts, int step) {
+                    float threshold, View view, const std::array<int, 4> &counts, int step,
+                    const Calibration *profile, int zoom) {
     const auto best = strongest(scores);
     bool unsure = !visible_class(best.bin) || best.score < threshold;
     const auto accent = unsure ? muted : colors[best.bin];
@@ -122,6 +128,7 @@ cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &sc
     text(ui,vi("Nhận diện đồ dùng học tập","Nhan dien do dung hoc tap"),205,31,18,paper,300);
     auto source = view == View::Live ? "WEBCAM" : view == View::Photo ? vi("ẢNH","ANH") :
                   "DEMO   " + std::to_string(step) + " / 7";
+    if (view==View::Live) source += zoom==1 ? "   1.5x" : zoom==2 ? "   2x" : "   1x";
     text(ui,source,836,31,16,Color(185,224,68),150,true);
 
     // Show exactly the square the classifier sees, including for landscape photos.
@@ -132,6 +139,36 @@ cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &sc
         cv::line(ui,corner,corner-cv::Point(0,25*b),paper,3);
     }
     cv::rectangle(ui,{522,82,456,480},paper,cv::FILLED);
+    if (profile && profile->paused()) {
+        const int stage = profile->step();
+        const bool done = stage == 4;
+        const std::string labels[] = {vi("Cất đồ vật","Cat do vat"),vi("Bút","But"),
+            vi("Giấy rời","Giay roi"),vi("Vở đóng bìa","Vo dong bia"),vi("Đã lấy đủ mẫu","Da lay du mau")};
+        const std::string instructions[] = {
+            vi("Bạn vẫn ngồi ở vị trí thường dùng.","Ban van ngoi o vi tri thuong dung."),
+            vi("Giữ thân bút qua giữa khung.","Giu than but qua giua khung."),
+            vi("Để thấy mép và góc của tờ giấy.","De thay mep va goc cua to giay."),
+            vi("Cho máy thấy cả bìa và gáy vở.","Cho may thay ca bia va gay vo."),
+            vi("Cất vở rồi nhấn Space để thử.","Cat vo roi nhan Space de thu.")};
+        cv::rectangle(ui,{522,82,456,5},teal,cv::FILLED);
+        text(ui,vi("HIỆU CHỈNH WEBCAM","HIEU CHINH WEBCAM"),546,122,16,teal,300,true);
+        for (int i=0;i<4;++i)
+            cv::rectangle(ui,{546+104*i,154,96,6},i<stage?teal:Color(230,230,230),cv::FILLED);
+        text(ui,done ? labels[stage] : std::to_string(stage+1)+" / 4    "+labels[stage],
+             546,211,31,ink,406,true);
+        text(ui,instructions[stage],546,264,20,ink,406);
+        if (!done) text(ui,vi("Nhấn Space khi hình đã rõ.","Nhan Space khi hinh da ro."),546,298,18,ink,406);
+        if (profile->duplicate())
+            text(ui,vi("Mẫu quá giống. Đưa vật gần hơn.","Mau qua giong. Dua vat gan hon."),546,351,19,colors[3],406,true);
+        cv::line(ui,{546,405},{953,405},Color(235,232,228));
+        text(ui,vi("Tạm dừng đếm và ghi nhật ký.","Tam dung dem va ghi nhat ky."),546,448,17,muted,406);
+        text(ui,vi("Mẫu chỉ dùng trong phiên này.","Mau chi dung trong phien nay."),546,479,17,muted,406);
+        text(ui,vi("Không lưu ảnh webcam.","Khong luu anh webcam."),546,510,17,muted,406);
+        text(ui,done ? vi("Space   Bắt đầu nhận diện","Space   Bat dau nhan dien") :
+                       vi("Space   Lấy mẫu       C   Hủy","Space   Lay mau       C   Huy"),22,585,16,ink,760);
+        text(ui,vi("Q / Esc   Thoát","Q / Esc   Thoat"),828,585,16,muted,158);
+        return ui;
+    }
     cv::rectangle(ui,{522,82,456,5},accent,cv::FILLED);
     text(ui,vi("DỰ ĐOÁN","DU DOAN"),546,117,15,muted,140,true);
     text(ui,vi("Ngưỡng  ","Nguong  ")+percent(threshold),813,117,15,muted,154);
@@ -147,6 +184,13 @@ cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &sc
         int width=std::clamp(static_cast<int>(scores[bin]*407+0.5f),0,407);
         if (width) cv::rectangle(ui,{546,y+18,width,10},colors[bin],cv::FILLED);
     }
+    if (view == View::Live) {
+        std::string tools = vi("Z  Đổi khung","Z  Doi khung");
+        if (profile)
+            tools += profile->active() ? vi("     Đã hiệu chỉnh    R  Xóa mẫu","     Da hieu chinh    R  Xoa mau")
+                                       : vi("     C  Hiệu chỉnh theo phòng","     C  Hieu chinh theo phong");
+        text(ui,tools,546,445,16,teal,408,true);
+    }
     if (view == View::Photo) {
         text(ui,vi("KẾT QUẢ ẢNH","KET QUA ANH"),546,484,15,muted,288,true);
         auto result = unsure ? vi("Chưa thể phân loại","Chua the phan loai") :
@@ -161,7 +205,7 @@ cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &sc
         }
     }
     auto hint = view==View::Live ?
-        (step ? vi("Giữ một vật ở giữa khung hình","Giu mot vat o giua khung hinh") :
+        (step ? vi("Giữ vật ở giữa, chiếm khoảng 2/3 khung hình.","Giu vat o giua, chiem khoang 2/3 khung hinh.") :
                 vi("Đã đếm. Lấy vật ra hoặc nhấn Space để bắt đầu lượt mới.","Da dem. Lay vat ra hoac nhan Space de bat dau luot moi.")) :
         view==View::Demo ? vi("Đang nhận diện chuỗi ảnh mẫu","Dang nhan dien chuoi anh mau") :
                            vi("Mô hình đọc vùng vuông giữa ảnh","Mo hinh doc vung vuong giua anh");

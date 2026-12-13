@@ -2,7 +2,7 @@
 
 Trong **NOVA.exe**, bật **Tự lưu CSV khi nhận diện**, chọn **Demo**, **Mở webcam** hoặc **Chọn ảnh**. Sau khi thoát bằng Q hoặc Esc, bấm **Mở nhật ký**. Tìm phiên mới nhất và mở `luot.csv`. Trong Excel, chọn **Data → From Text/CSV**, UTF-8 và dấu phẩy nếu các cột bị gộp.
 
-Mỗi phiên có thư mục riêng trong `Documents\NOVA\Nhat-ky` trên Windows hoặc `./nhat-ky` trên Linux. Nhật ký chỉ chứa dữ liệu dạng chữ và số. Chế độ **Thu mẫu** lưu ảnh riêng khi bạn nhấn phím 1–3.
+Mỗi phiên có thư mục riêng trong `Documents\NOVA\Nhat-ky` trên Windows hoặc `./nhat-ky` trên Linux. Nhật ký chỉ chứa dữ liệu dạng chữ và số. Trong lúc hiệu chỉnh với phím **C**, chương trình tạm ngừng ghi lượt và không lưu mẫu ra đĩa. Chế độ **Thu mẫu** lưu ảnh riêng khi bạn nhấn phím 1–3.
 
 ## Chạy từ thư mục đã xuất
 

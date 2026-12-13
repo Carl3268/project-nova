@@ -39,7 +39,7 @@ void help() {
                  "  --threshold P  confidence in (0.5,1], default 0.85\n"
                  "  --stable N     consecutive object frames, default 8\n"
                  "  --empty N      consecutive empty frames, default 6\n"
-                 "  Default: webcam. Space starts the next item. Q/Esc closes the camera window.\n";
+                 "  Webcam: Z zoom, C calibrate, R reset, Space next, Q/Esc quit.\n";
 }
 
 int integer(const std::string &s) {
@@ -247,20 +247,39 @@ int live(Model &model, const Routes &routes, const Options &o) {
     Session session(routes, Run::Webcam, o.threshold, o.stable, o.empty, o.log_dir);
     const std::string title = "N.O.V.A. - Webcam";
     cv::namedWindow(title, cv::WINDOW_AUTOSIZE);
+    Calibration profile;
+    Calibration::Features features{};
+    int zoom = 1;
     for (;;) {
         cv::Mat frame;
         if (!camera.read(frame) || frame.empty()) {
             session.stop();
             throw std::runtime_error("Mat hinh webcam. Thu lai hoac chon anh tu may.");
         }
-        auto scores = classify(model, routes, frame);
-        int group = session.observe(strongest(scores));
-        if (group) std::cout << "Da ghi nhan " << routes.name[group] << std::endl;
-        cv::imshow(title, camera_view(frame, routes, scores, o.threshold, View::Live,
-                                      session.counts(), session.gate().armed() ? 1 : 0));
+        auto region = webcam_crop(frame,zoom);
+        auto scores = classify(model, routes, region, features.data());
+        if (!profile.paused()) {
+            scores = profile.adjust(features,scores);
+            int group = session.observe(strongest(scores));
+            if (group) std::cout << "Da ghi nhan " << routes.name[group] << std::endl;
+        }
+        cv::imshow(title, camera_view(region, routes, scores, o.threshold, View::Live,
+                                      session.counts(), session.gate().armed() ? 1 : 0,
+                                      model.has_features() ? &profile : nullptr, zoom));
         int key = cv::waitKey(5) & 255;
         if (closed(title, key)) break;
-        if (key == ' ') session.next();
+        if (key == ' ') {
+            if (profile.paused()) profile.capture(features);
+            else session.next();
+        } else if ((key == 'c' || key == 'C') && model.has_features()) {
+            session.next();
+            profile.toggle();
+        } else if (key == 'r' || key == 'R' ||
+                   (!profile.paused() && (key == 'z' || key == 'Z'))) {
+            if (key == 'z' || key == 'Z') zoom = (zoom+1)%3;
+            profile.reset();
+            session.next();
+        }
     }
     session.stop();
     return 0;

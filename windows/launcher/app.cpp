@@ -302,7 +302,7 @@ void start(int id) {
         return launch(L"--collect NOVA-mau "+std::to_wstring(index),pictures);
     }
     wstring args=L"--camera "+std::to_wstring(index);
-    setText(Output,L"Đưa một vật vào giữa khung. Khi đã ghi nhận, lấy vật ra hoặc nhấn Space để bắt đầu lượt tiếp theo.");
+    setText(Output,L"Giữ vật ở giữa hình. Nhấn Z để đổi khung, C để lấy mẫu theo phòng. Dùng Space để chuyển lượt.");
     launch(args+logging);
 }
 INT_PTR CALLBACK handler(HWND hwnd,UINT msg,WPARAM wp,LPARAM) {
