@@ -4,7 +4,8 @@
             "name": "Win32",
             "includePath": [
                 "${workspaceFolder}/**",
-                "C:/AI/opencv/build/include"
+                "C:/AI/opencv/build/include",
+                "C:/AI/openvino/runtime/include"
             ],
             "defines": [
                 "_DEBUG",
