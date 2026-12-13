@@ -6,36 +6,27 @@
 
 ## Tổng quan dự án
 
-**Bản 1.3** thêm chế độ chụp mẫu trên khay, lớp vật lạ và cảm biến xác nhận vật đi qua cửa. [Cách thử và giới hạn](docs/HUONG-DAN.md)
+**Bản 1.4** tự ghi kết quả từng lượt vào CSV. Bạn có thể thử cả ba thùng bằng ảnh mẫu, không cần lắp mạch.
 
 **N.O.V.A.** là dự án mã nguồn mở ứng dụng học máy, thị giác máy tính và điều khiển nhúng để nhận dạng và phân loại rác tự động. Hệ thống kết hợp mô hình nhận dạng ảnh, chương trình suy luận bằng C++17 và cơ cấu phân loại điều khiển qua Arduino. Dự án hướng tới môi trường giáo dục STEM, cho phép huấn luyện, đánh giá và mô phỏng trước khi triển khai phần cứng.
 
 N.O.V.A. nhận diện từng **lon nước ngọt, tờ giấy hoặc vỏ bim bim** đặt trên khay. Laptop chạy mô hình AI và chọn một trong ba thùng. Bạn có thể xem kết quả trên màn hình hoặc nối Arduino để xoay máng và mở cửa thả vật.
 
-**[Tải bản Windows x64](https://github.com/Carl3268/project-nova/archive/refs/heads/main.zip)** · [Hướng dẫn kỹ thuật](docs/HUONG-DAN.md) · [Kết quả từng ảnh](docs/validation-1.3.csv) · [Firmware Arduino](firmware/BoGat/BoGat.ino)
+**[Tải NOVA.exe · Windows x64](https://github.com/Carl3268/project-nova/releases/download/v1.4.0/NOVA.exe)** · [Nhật ký CSV](docs/NHAT-KY.md) · [Tự đóng gói](docs/DONG-GOI.md) · [Hướng dẫn kỹ thuật](docs/HUONG-DAN.md) · [Kết quả từng ảnh](docs/validation-1.3.csv) · [Firmware Arduino](firmware/BoGat/BoGat.ino)
 
-![Giao diện nhận diện vỏ bim bim với điểm của bốn lớp và bộ đếm từng thùng](docs/giao-dien.png)
+![Giao diện nhận diện vỏ bim bim với điểm các lớp và bộ đếm từng thùng](docs/giao-dien.png)
 
 ## Chạy thử trên Windows
 
-1. Tải ZIP ở trên, chọn **Extract All** rồi mở thư mục chứa `README.md`. Nếu đã clone repo, cập nhật nhánh `main` và mở thư mục gốc.
-2. Nhấp đúp **[Tai-NOVA.cmd](Tai-NOVA.cmd)**. Tệp này dùng Windows PowerShell ghép 6 phần có sẵn trong `windows/nova-1.3/`, tải phần còn thiếu từ GitHub và kiểm tra SHA-256 trước khi tạo **NOVA.exe** ngay cạnh nó.
-3. Mở **NOVA.exe** và chọn **Demo 3 thùng**. Bạn sẽ thấy ba lượt phân loại từ ảnh mẫu. Nếu thiếu Visual C++ Runtime x64, ứng dụng sẽ hỏi trước khi cài qua WinGet.
+1. Tải [NOVA.exe](https://github.com/Carl3268/project-nova/releases/download/v1.4.0/NOVA.exe) và mở ứng dụng. Nếu thiếu Visual C++ Runtime x64, chương trình hỏi trước khi cài qua WinGet.
+2. Giữ **Tự lưu CSV** và chọn **Demo 3 thùng**. Hãy đợi cửa sổ ảnh tự đóng. Lần lượt lon, giấy và vỏ bim bim sẽ được đưa vào ba thùng mô phỏng.
+3. Chọn **Mở nhật ký** rồi vào thư mục phiên mới nhất. Mở `luot.csv` và kiểm tra ba cột tổng ở dòng cuối đều bằng 1.
 
-Từ lần sau, chỉ cần mở **NOVA.exe**. Ứng dụng đã có OpenCV, OpenVINO, mô hình và ảnh mẫu. Demo chạy ngoại tuyến và dùng được khi chưa có webcam hay Arduino.
+Ứng dụng đã có thư viện, mô hình và ảnh mẫu để chạy ngoại tuyến. Nếu đã có mã nguồn, [Tai-NOVA.cmd](Tai-NOVA.cmd) tải cùng một tệp từ GitHub Releases và kiểm tra [SHA-256](https://github.com/Carl3268/project-nova/releases/download/v1.4.0/NOVA.exe.sha256) trước khi lưu. Tệp cũ được giữ nguyên nếu khác mã băm. [Xem bản phát hành](https://github.com/Carl3268/project-nova/releases/tag/v1.4.0).
 
-<details>
-<summary>Kiểm tra tệp Windows 1.3</summary>
+### Thử trên khay thật
 
-Kích thước sau khi ghép là 52.743.680 byte. Chạy `Get-FileHash .\NOVA.exe -Algorithm SHA256` trong PowerShell và đối chiếu với giá trị sau.
-
-```text
-d8f9b6bde96791599088ca4714e8b3bf9cd700bcae93dad2d3495622b8a4dade
-```
-
-Nếu có sẵn một bản NOVA.exe khác, hãy đổi tên bản cũ trước khi ghép. Nếu kiểm tra thất bại, giải nén lại ZIP vào thư mục mới.
-
-</details>
+Chọn **Mở webcam** và thử camera 0 hoặc 1. Đặt mỗi lần một món. Khi lắp cơ cấu carton, có thể thử chế độ hẹn giờ của firmware 1.3 bằng cách nối D4 với GND trước khi bật bo. Chọn **Chạy với Arduino** khi đã kiểm tra cơ khí. CSV phân biệt thùng mô phỏng, chu kỳ servo theo thời gian, tín hiệu qua tia và các lượt lỗi. Hai cột cuối để bạn ghi nhãn thật và thùng thực tế. [Cách đo kết quả](docs/NHAT-KY.md).
 
 ## Chọn chế độ
 
@@ -44,8 +35,9 @@ Nếu có sẵn một bản NOVA.exe khác, hãy đổi tên bản cũ trước 
 | **Demo 3 thùng** | Xem chuỗi khay trống → lon → giấy → vỏ bim bim, có khung trống giữa các món. |
 | **Mở webcam** | Chọn camera 0, chờ dòng `Dat mot vat vao khay`, đặt một món vào ô xanh rồi rút tay ra. Lấy món ra trước lượt sau. Bấm **Q** hoặc **Esc** để thoát. |
 | **Kiểm tra 132 ảnh** | Xem bảng nhầm lẫn và số ảnh vượt ngưỡng trên ba bộ gồm 56, 52 và 24 ảnh. |
+| **Mở nhật ký** | Mở `Documents/NOVA/Nhat-ky`. Mỗi phiên có một thư mục riêng, không lưu ảnh vào CSV. |
 | **Thu mẫu** | Nhấn 0–4 để lưu ảnh vào từng lớp trong `Pictures/NOVA-mau`. Xem hướng dẫn để huấn luyện lại. |
-| **Chạy với Arduino** | Nạp firmware 1.3, kiểm tra cảm biến ở D2, đóng Serial Monitor, chọn cổng COM của bo rồi xác nhận điều khiển servo. |
+| **Chạy với Arduino** | Nạp firmware 1.3, chọn cảm biến D2 hoặc hẹn giờ D4, đóng Serial Monitor, chọn cổng COM của bo rồi xác nhận điều khiển servo. |
 | **Xuất dự án cho VS Code** | Chọn thư mục cha. Ứng dụng tạo thư mục `project-nova` chứa mã nguồn, bản chạy sẵn, các tác vụ VS Code và mạch Wokwi. |
 
 ## Từ hình ảnh đến chuyển động
@@ -64,7 +56,7 @@ OpenCV lấy vùng vuông giữa khung hình và đổi kích thước thành 22
 
 ## Kết quả nhận diện
 
-Bản 1.3 học từ 496 ảnh. Kết quả dưới đây đo trên ảnh tĩnh, dùng nhãn có điểm cao nhất.
+Bản 1.4 giữ mô hình của bản 1.3, học từ 496 ảnh. Kết quả dưới đây đo trên ảnh tĩnh, dùng nhãn có điểm cao nhất.
 
 | Bộ đánh giá | 1.1 | 1.3 |
 | --- | ---: | ---: |
@@ -89,7 +81,7 @@ Bản 1.3 học từ 496 ảnh. Kết quả dưới đây đo trên ảnh tĩnh,
 | [src/](src/) · [engine/](engine/) | Giao diện, xử lý ảnh, suy luận, chọn thùng và giao tiếp serial |
 | [model/](model/) · [du-lieu/](du-lieu/) | Mô hình TFLite và TensorFlow.js, bảng nhãn, ảnh học và ảnh đánh giá |
 | [firmware/](firmware/) · [tests/](tests/) | Chương trình điều khiển servo và kiểm thử C++ |
-| [windows/](windows/) · [docs/](docs/) | Bản Windows, công cụ đóng gói, hướng dẫn và số liệu |
+| [windows/](windows/) · [docs/](docs/) | Mã nguồn trình mở, công cụ đóng gói, hướng dẫn và số liệu |
 
 Mã nguồn và firmware của dự án dùng [giấy phép MIT](LICENSE). Xem [NOTICE.md](NOTICE.md), [licenses/](licenses/) và [nguồn ảnh](du-lieu/nguon.csv) khi phân phối lại mô hình, dữ liệu và thư viện.
 

@@ -1,0 +1,65 @@
+name: Publish NOVA for Windows x64
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['windows/VERSION']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nova-windows-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Build, test, verify all resources and run the embedded demo
+        run: python windows/build.py --download
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nova-x64
+          path: |
+            dist/NOVA.exe
+            dist/NOVA.exe.sha256
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: windows/VERSION
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: nova-x64
+      - name: Check hash and publish a new release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum -c NOVA.exe.sha256
+          version=$(tr -d '\r\n' < windows/VERSION)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release create "v$version" NOVA.exe NOVA.exe.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "N.O.V.A. $version · Windows x64" \
+            --notes "Tải NOVA.exe và chọn **Demo 3 thùng** để chạy thử. Chọn **Mở nhật ký** để xem CSV. Mã nguồn, hướng dẫn và công cụ đóng gói nằm trong [repo](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA). SHA-256: $(cut -d ' ' -f 1 NOVA.exe.sha256)"

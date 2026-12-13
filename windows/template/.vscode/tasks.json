@@ -1,0 +1,85 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "NOVA · Demo",
+      "type": "process",
+      "command": "${workspaceFolder}/bin/phanloairac.exe",
+      "args": [
+        "--demo",
+        "--show",
+        "--log"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "NOVA · Webcam",
+      "type": "process",
+      "command": "${workspaceFolder}/bin/phanloairac.exe",
+      "args": [
+        "--camera",
+        "0",
+        "--log"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "NOVA · Thu mau",
+      "type": "process",
+      "command": "${workspaceFolder}/bin/phanloairac.exe",
+      "args": [
+        "--collect",
+        "mau-khay"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "NOVA · Test vat la",
+      "type": "process",
+      "command": "${workspaceFolder}/bin/phanloairac.exe",
+      "args": [
+        "--eval",
+        "du-lieu/test-la"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "NOVA · Test 56",
+      "type": "process",
+      "command": "${workspaceFolder}/bin/phanloairac.exe",
+      "args": [
+        "--eval",
+        "du-lieu/test"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "NOVA · Test 52",
+      "type": "process",
+      "command": "${workspaceFolder}/bin/phanloairac.exe",
+      "args": [
+        "--eval",
+        "du-lieu/test-moi"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

@@ -4,6 +4,12 @@
 
 Tài liệu này dùng đường dẫn tính từ thư mục gốc của dự án. Nếu bạn dùng bản Windows, chọn **Xuất dự án cho VS Code** để lấy thư mục có sẵn `Chay.cmd`, `bin` và mã nguồn. Nếu bạn clone repo, dùng `windows.cmd` để biên dịch theo mục 2.
 
+## N.O.V.A. 1.4
+
+- [Ghi nhật ký từng lượt và xuất CSV](NHAT-KY.md) cho demo, webcam và Arduino.
+- [Tạo một tệp NOVA.exe từ mã nguồn](DONG-GOI.md) và kiểm tra bản phát hành trên Windows.
+- Phiên bản này giữ lại mô hình và firmware 1.3. Nếu đã nạp firmware 1.3, bạn có thể dùng tiếp.
+
 ## N.O.V.A. 1.3
 
 ### Chụp ảnh trên khay của bạn
