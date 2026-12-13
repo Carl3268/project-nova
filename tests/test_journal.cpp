@@ -14,7 +14,7 @@ std::vector<std::string> rows(const Session &s) {
     std::ifstream f(s.file());
     std::string line;
     std::vector<std::string> data;
-    check(std::getline(f, line) && line.find("thung_thuc_te") != std::string::npos, "header");
+    check(std::getline(f, line) && line.find("nhan_thuc_te") != std::string::npos, "header");
     while (std::getline(f, line)) data.push_back(line);
     return data;
 }
@@ -34,7 +34,7 @@ int main() {
             Session s(r, Run::Webcam, .85f, 3, 2, root);
             Session other(r, Run::Webcam, .85f, 3, 2, root);
             check(s.file() != other.file(), "collision");
-            frames(s, 1, 10); frames(s, 0, 4); frames(s, 4, 40);
+            frames(s, 0, 4); frames(s, 4, 40);
             frames(s, 0, 1); frames(s, 4, 4); frames(s, 0, 3);
             auto v = rows(s);
             check(v.size() == 1 && v[0].find(",,tu_choi,") != std::string::npos, "one reject");
@@ -42,24 +42,25 @@ int main() {
             frames(s, 2, 3); frames(s, 0, 3); frames(s, 3, 6, .61f);
             s.stop(); s.stop();
             v = rows(s);
-            check(v.size() == 4 && s.counts()[2] == 2 && v[1].find(",2,mo_phong,") != std::string::npos &&
-                  v[3].find(",0,2,0,,") != std::string::npos, "streak, correction, final reject");
+            check(v.size() == 4 && s.counts()[2] == 2 && v[1].find(",2,da_nhan_dien,") != std::string::npos &&
+                  v[3].find(",0,2,0,") != std::string::npos, "streak, correction, final reject");
         }
-        for (auto run : {Run::Sensor, Run::Timer}) {
-            Session s(r, run, .85f, 3, 2, root);
-            frames(s, 0, 2); frames(s, 3, 3); frames(s, 0, 4);
-            check(rows(s).empty() && !s.gate().armed(), "do not confirm before DONE");
-            try { s.done(2); check(false, "wrong DONE accepted"); } catch (const std::logic_error &) {}
-            s.done(3);
-            auto v = rows(s);
-            check(v.size() == 1 && v[0].find(run == Run::Sensor ? ",qua_tia," : ",het_chu_ky,")
-                  != std::string::npos && s.counts()[3] == 1, "mode-specific confirmation");
-        }
-        for (auto result : {Result::Timeout, Result::Blocked, Result::NoDrop, Result::SerialError,
-                            Result::Interrupted}) {
-            Session s(r, Run::Sensor, .85f, 1, 1, root);
-            frames(s, 0, 1); frames(s, 1, 1); s.stop(result); s.stop();
-            check(rows(s).size() == 1 && s.counts()[1] == 0, "error must not increment counts");
+        {
+            Session still(r, Run::Image, .85f, 8, 6, root);
+            check(still.observe({1,.95f}) == 1, "image needs no blank frame");
+            still.observe({2,.65f}); still.observe({4,.97f}); still.observe({0,.92f});
+            auto v = rows(still);
+            check(v.size() == 4 && v[1].find(",,tu_choi,") != std::string::npos &&
+                  v[2].find(",,tu_choi,") != std::string::npos &&
+                  v[3].find(",,nen_trong,") != std::string::npos, "photo outcomes");
+            Session live(r, Run::Webcam, .85f, 3, 2, root);
+            frames(live, 1, 9);
+            check(live.counts()[1] == 1, "webcam accepts first item once");
+            live.next();
+            frames(live, 2, 2);
+            check(!live.counts()[2], "manual rearm still requires stable frames");
+            frames(live, 2, 8);
+            check(live.counts()[2] == 1 && rows(live).size() == 2, "manual next item");
         }
         std::ostringstream cell;
         csv_text(cell, " =a,\"b\"");

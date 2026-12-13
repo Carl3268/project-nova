@@ -1,19 +1,8 @@
-PROJECT N.O.V.A.    /    Windows x64    /    1.4
+N.O.V.A. 1.5 · Nhận diện rác trên máy tính
 
-Chạy Chay.cmd để thử ứng dụng trong thư mục này.
-Trong VS Code, mở thư mục chứa tệp này, chọn Terminal > Run Task, rồi chọn NOVA · Demo hoặc NOVA · Webcam.
-Các tác vụ dùng bản Windows có sẵn trong bin. Để biên dịch lại sau khi sửa C++, xem README.md.
+Mở Chay.cmd để chạy demo, thử webcam hoặc kiểm tra 132 ảnh.
+Để xem một ảnh, mở PowerShell ở đây rồi chạy
+.\Chay.cmd --image du-lieu/test/giay/trashnet-paper83.jpg --show
 
-Mô phỏng Uno trong VS Code
-Cài Wokwi for VS Code và kích hoạt giấy phép theo hướng dẫn của extension.
-Nhấn F1, chọn Wokwi: Start Simulator. Sau khi thấy RAC1 BOOT, chờ một giây.
-Gửi HELLO để nhận RAC1 SENSOR. Gửi SORT 1, SORT 2 hoặc SORT 3, nhấn và thả nút D2 lúc cửa mở rồi chờ DONE. Khởi động lại mô phỏng sau khi báo lỗi.
-Servo màu xanh điều khiển máng ở D9. Servo cam điều khiển cửa ở D10.
-Mạch ảo nhận lệnh từ Serial Monitor. Webcam mô phỏng thùng độc lập.
-Sơ đồ cấp nguồn trong diagram.json chỉ dùng cho mô phỏng. Khi lắp thật hãy xem mục 5 của docs/HUONG-DAN.md.
-Sau khi sửa firmware, biên dịch lại bằng Arduino CLI theo docs/HUONG-DAN.md để cập nhật build-uno/BoGat.ino.hex.
-Tệp HEX được tạo từ firmware/BoGat/BoGat.ino với Arduino AVR Boards 1.8.6 và Servo 1.2.2.
-https://github.com/arduino/ArduinoCore-avr/tree/1.8.6
-https://github.com/arduino-libraries/Servo/tree/1.2.2
-
-Để dùng Arduino thật, nạp BoGat.ino lên bo, đóng Serial Monitor và chọn đúng cổng COM trong NOVA.
+Đưa một vật vào giữa hình. Đổi vật rồi nhấn Space nếu nền khó nhận diện.
+Nhấn Q hoặc Esc để quay lại. Xem README.md và docs/HUONG-DAN.md để biết thêm.

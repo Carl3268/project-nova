@@ -9,8 +9,7 @@ import zlib
 ROOT = Path(__file__).resolve().parents[2]
 DLLS = ("opencv_world4110", "openvino", "openvino_intel_cpu_plugin",
         "openvino_tensorflow_lite_frontend", "tbb12", "tbbbind_2_5")
-TEMPLATE = ("NOVA.txt", ".vscode/tasks.json", ".vscode/extensions.json",
-            "diagram.json", "wokwi.toml", "build-uno/BoGat.ino.hex")
+TEMPLATE = ("NOVA.txt", ".vscode/tasks.json", ".vscode/extensions.json")
 
 
 def collect(runtime):
@@ -33,7 +32,7 @@ def collect(runtime):
 
     for name in ('LICENSE', 'NOTICE.md', 'README.md', 'CMakeLists.txt', '.gitignore',
                  'PhanLoaiRac.tm', 'windows.cmd', 'Tai-NOVA.cmd', 'du-lieu/nguon.csv',
-                 'firmware/BoGat/BoGat.ino', 'windows/VERSION', 'engine/CMakeLists.txt',
+                 'windows/VERSION', 'engine/CMakeLists.txt',
                  'windows/launcher/CMakeLists.txt', 'windows/launcher/app.rc',
                  'windows/launcher/app.manifest', 'windows/build.py',
                  'model/tfjs/metadata.json', 'model/tfjs/model.json', 'model/tfjs/weights.bin'):

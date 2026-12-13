@@ -6,8 +6,8 @@ if not "%~1"=="" goto :args
 :menu
 echo.
 echo PHAN LOAI RAC - Windows x64
-echo 1. Xem demo ba thung tu anh mau
-echo 2. Mo webcam laptop va mo phong ba thung
+echo 1. Xem demo nhan dien rac
+echo 2. Nhan dien qua webcam
 echo 3. Kiem tra mo hinh tren ba bo anh
 echo Q. Thoat
 choice /n /c 123Q /m "Chon 1, 2, 3 hoac Q: "

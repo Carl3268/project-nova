@@ -1,30 +1,8 @@
-PHÂN LOẠI RÁC BẰNG WEBCAM · BẢN 1.4 · WINDOWS X64
+N.O.V.A. 1.5 · Nhận diện rác trên máy tính
 
-Giải nén toàn bộ thư mục. Nhấp đúp Chay.cmd. Bản này đã có chương trình C++, mô hình, thư viện CPU và ảnh mẫu.
+Mở Chay.cmd để chạy demo, thử webcam hoặc kiểm tra 132 ảnh.
+Để xem một ảnh, mở PowerShell ở đây rồi chạy
+.\Chay.cmd --image du-lieu/test/giay/trashnet-paper83.jpg --show
 
-  1  Xem demo. Ba ảnh vật lần lượt đi vào ba thùng mô phỏng. Chế độ này chạy cả khi máy chưa mở camera.
-  2  Mở webcam. Để khay trống tới khi màn hình hiện “Dat mot vat vao khay”. Đưa một vật vào giữa ô xanh, rút tay ra, giữ yên. Lấy vật ra và chờ khay trống trước lượt kế tiếp. Bấm Q hoặc Esc để thoát.
-  3  Đánh giá mô hình trên 56 ảnh cũ, 52 ảnh mới và 24 ảnh vật lạ. Số lần gạt vật thật cần đo riêng với chính bộ khay của lớp.
-
-Trong cmd.exe, từ thư mục chứa Chay.cmd có thể gõ trực tiếp
-
-  Chay.cmd --demo --log
-  Chay.cmd --camera 1 --log
-  Chay.cmd --eval du-lieu/test-moi --csv > ket-qua.csv
-
-Tệp CSV có tên ảnh, nhãn thật, dự đoán, điểm, cờ đạt ngưỡng và cờ đúng. Mở bằng Excel qua Data → From Text/CSV và chọn dấu phẩy. Ghi báo cáo vào tên tệp mới để giữ báo cáo cũ.
-
-Nếu Windows báo thiếu MSVCP140.dll, VCRUNTIME140.dll hoặc VCRUNTIME140_1.dll, cài Microsoft Visual C++ Redistributable x64 từ Microsoft rồi mở lại. Có thể cần nhờ quản trị viên của trường cài thành phần này.
-https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist/
-
-Nếu chưa mở được camera, đóng Meet và tab Preview của Teachable Machine. Kiểm tra Settings → Privacy & security → Camera và cho phép desktop apps truy cập. Thử chỉ số camera 1 nếu laptop có nhiều thiết bị.
-
-Để gạt vật thật, xem README của bộ mã nguồn, nạp firmware và thử cơ khí không tải trước. Sau đó mới chạy ví dụ Chay.cmd --camera 0 --port COM3, thay COM3 bằng cổng của bo. Tất cả các lựa chọn trong menu đều mô phỏng.
-
-Giữ nguyên các thư mục bin, model, du-lieu, licenses và tệp NOTICE.md khi chép sang máy khác. Để sửa hoặc tự biên dịch, dùng bộ mã nguồn trong thư mục đã xuất. Ảnh mẫu và trọng số có ghi công cùng giấy phép kèm theo.
-
-Thu mẫu tại thư mục đã xuất: bin\phanloairac.exe --collect mau-khay 0
-Thử vật lạ: bin\phanloairac.exe --eval du-lieu/test-la
-Xem docs/HUONG-DAN.md trước khi nối cảm biến D2.
-
-Demo và webcam trong menu tự lưu CSV ở Documents\NOVA\Nhat-ky. Mỗi phiên có một thư mục riêng chứa luot.csv. Khi chạy lệnh trực tiếp, thêm --log để ghi kết quả. Chế độ hẹn giờ chỉ ghi chu kỳ servo, chưa xác nhận rác đã rơi.
+Đưa một vật vào giữa hình. Đổi vật rồi nhấn Space nếu nền khó nhận diện.
+Nhấn Q hoặc Esc để quay lại. Xem README.md và docs/HUONG-DAN.md để biết thêm.

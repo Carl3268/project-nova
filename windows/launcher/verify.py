@@ -48,7 +48,8 @@ def resources(data):
 def verify(exe, package, runtime):
     resource = resources(exe.read_bytes())
     check(b'asInvoker' in resource(24, 1), 'Manifest')
-    check('Mở nhật ký'.encode('utf-16le') in resource(5, 100), 'Missing Unicode dialog')
+    for name in ('Mở nhật ký', 'Chọn ảnh'):
+        check(name.encode('utf-16le') in resource(5, 100), 'Missing Unicode dialog control')
     payload = resource(10, 10)
     check(payload == (package / 'payload.bin').read_bytes(), 'Embedded data mismatch')
     files = collect(runtime)

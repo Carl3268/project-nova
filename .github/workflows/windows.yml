@@ -62,4 +62,4 @@ jobs:
           gh release create "v$version" NOVA.exe NOVA.exe.sha256 \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "N.O.V.A. $version · Windows x64" \
-            --notes "Tải NOVA.exe và chọn **Demo 3 thùng** để chạy thử. Chọn **Mở nhật ký** để xem CSV. Mã nguồn, hướng dẫn và công cụ đóng gói nằm trong [repo](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA). SHA-256: $(cut -d ' ' -f 1 NOVA.exe.sha256)"
+            --notes "Tải NOVA.exe và chọn **Demo** để chạy thử. Dùng **Chọn ảnh** hoặc **Mở webcam** để thử vật của bạn. Chọn **Mở nhật ký** để xem CSV. Mã nguồn, hướng dẫn và công cụ đóng gói nằm trong [repo](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA). SHA-256: $(cut -d ' ' -f 1 NOVA.exe.sha256)"
