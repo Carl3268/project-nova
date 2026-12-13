@@ -1,0 +1,20 @@
+name: Test sorting, CSV and serial
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'tests/**', 'CMakeLists.txt', '.github/workflows/core.yml']
+  pull_request:
+    paths: ['src/**', 'tests/**', 'CMakeLists.txt', '.github/workflows/core.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cmake -S . -B build-core -DWITH_CAMERA=OFF
+      - run: cmake --build build-core --parallel
+      - run: ctest --test-dir build-core --output-on-failure

@@ -22,7 +22,7 @@ Model::Model(const char *path, int classes) : impl_(std::make_unique<Impl>()) {
     const ov::PartialShape image_shape{1, 224, 224, 3};
     if (!input.get_partial_shape().compatible(image_shape) ||
         input.get_element_type() != ov::element::f32 ||
-        !output.get_partial_shape().compatible(ov::PartialShape{1, static_cast<size_t>(classes)}) ||
+        !output.get_partial_shape().compatible(ov::PartialShape{1, classes}) ||
         output.get_element_type() != ov::element::f32)
         throw std::runtime_error(
             "Can model Float32 RGB [1,224,224,3] -> [1,so nhan]. Chon Standard image / Floating point.");

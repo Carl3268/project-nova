@@ -3,6 +3,13 @@
 #include <chrono>
 #include <memory>
 #include <string>
+#include <stdexcept>
+
+struct BoardFault : std::runtime_error {
+    enum Code { Blocked, NoDrop, Timeout };
+    Code code;
+    BoardFault(Code reason, const char *message) : std::runtime_error(message), code(reason) {}
+};
 
 class Board {
   public:
