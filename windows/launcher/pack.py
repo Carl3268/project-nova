@@ -31,11 +31,10 @@ def collect(runtime):
         files[name] = (source, run)
 
     for name in ('LICENSE', 'NOTICE.md', 'README.md', 'CMakeLists.txt', '.gitignore',
-                 'PhanLoaiRac.tm', 'windows.cmd', 'Tai-NOVA.cmd', 'du-lieu/nguon.csv',
+                 'windows.cmd', 'Tai-NOVA.cmd', 'du-lieu/nguon.csv',
                  'windows/VERSION', 'engine/CMakeLists.txt',
                  'windows/launcher/CMakeLists.txt', 'windows/launcher/app.rc',
-                 'windows/launcher/app.manifest', 'windows/build.py',
-                 'model/tfjs/metadata.json', 'model/tfjs/model.json', 'model/tfjs/weights.bin'):
+                 'windows/launcher/app.manifest', 'windows/build.py'):
         add(name)
     for pattern in ['src/*.cpp', 'src/*.hpp', 'engine/*.cpp', 'engine/*.hpp',
                     'tests/*.cpp', 'tests/*.cmake', 'windows/launcher/*.cpp',
@@ -60,7 +59,8 @@ def collect(runtime):
             path = row['file']
             if not re.fullmatch(r'(train|test|test-moi|test-la)/[\w-]+/[\w.-]+\.jpg', path):
                 raise ValueError(f"Unexpected sample: {path}")
-            add('du-lieu/' + path, run=not path.startswith('train/'))
+            if not path.startswith('train/'):
+                add('du-lieu/' + path, run=True)
     for line in (ROOT / 'model/demo.txt').read_text(encoding='utf-8').splitlines():
         if not line.startswith('../') or not files[line[3:]][1]:
             raise ValueError(f"Demo missing runtime input: {line}")

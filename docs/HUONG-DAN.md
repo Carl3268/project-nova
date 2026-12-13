@@ -6,6 +6,23 @@ Tài liệu này dùng đường dẫn tính từ thư mục gốc của dự á
 
 [Ghi nhật ký CSV](NHAT-KY.md) · [Đóng gói cho Windows](DONG-GOI.md)
 
+<a id="so-sanh-18"></a>
+## Tài nguyên của bản 1.8
+
+Các số sau là trung vị ba lần chạy trên Linux x86-64, AMD EPYC 9V74, 9 CPU logic khả dụng, OpenVINO 2025.4.0, bản Release. Mỗi lần mở một tiến trình mới với `--eval du-lieu/test --csv` và 77 ảnh giống nhau. Bản 1.8 dùng tệp IR liền khối như khi mở từ NOVA.exe. Số đo bao gồm nạp mô hình, không bao gồm giao diện Windows hay camera.
+
+| Chỉ số | 1.7 | 1.8 |
+|---|---:|---:|
+| Thời gian CPU cộng dồn qua các luồng | 28,69 s | 13,88 s |
+| Thời gian chờ cả bộ | 4,20 s | 7,36 s |
+| RAM đỉnh của tiến trình nhận diện (RSS) | 289,9 MiB | 283,9 MiB |
+
+Giới hạn luồng giảm tổng công CPU, nhưng khiến việc xử lý hàng loạt lâu hơn. RAM khi chạy mô hình giảm nhẹ. Trình mở Windows dùng bộ đệm đầu ra 64 KiB để giải nén từng khối thay vì giữ cả tệp DLL đã giải nén trong một mảng. Chưa đo mức dùng RAM của toàn bộ ứng dụng trên máy Windows cá nhân.
+
+Trong một lần mô phỏng webcam, mỗi ảnh trong chuỗi 7 ảnh demo được giữ 1,8 giây. Vòng lặp thử dùng ảnh có sẵn trong RAM, vẽ khung xem trước và chạy bộ đếm, chưa gồm đọc webcam hay hiển thị cửa sổ Windows. Bản 1.7 phân tích 259 khung, bản 1.8 phân tích 63 khung. Cả hai đếm một bút, một tờ giấy và một quyển vở. Cảnh tĩnh có lợi cho bản 1.8. Phòng có người di chuyển sẽ kích hoạt nhiều lần phân tích hơn.
+
+So sánh đầu ra C++ trên 153 ảnh đi kèm, 52 ảnh thật để riêng và 160 ảnh thử với nền phòng cho cùng nhãn đứng đầu và cùng quyết định đạt ngưỡng trên 365/365 ảnh. Sai khác điểm lớn nhất dưới 0,000004. Đây là mức khớp giữa hai bản. Xem [kết quả phân loại thực tế](../training/README.md) để biết các lỗi còn lại. Nhịp lấy mẫu mới có thể làm thay đổi thời điểm nhận diện vật di chuyển nhanh.
+
 ## 1. Hiệu chỉnh và thu mẫu
 
 **Hiệu chỉnh nhanh trong webcam** dùng phím **C**. Chọn độ phóng với **Z** trước khi hiệu chỉnh. Nhấn **Space** mỗi lần đổi cảnh theo thứ tự không cầm vật, bút, giấy rời, vở đóng bìa. Cất vở rồi nhấn **Space** để bắt đầu đếm. **R**, đổi độ phóng hoặc đóng cửa sổ sẽ xóa các mẫu. Khi đang lấy mẫu, nhấn **C** để hủy và giữ lại bộ mẫu trước nếu có. Chế độ này chỉ giữ bốn vector đặc trưng trong RAM. Không có ảnh nào được ghi ra đĩa.
@@ -81,7 +98,7 @@ Giữ thư mục `.venv` sau khi build vì chương trình liên kết với th�
 
 ## 4. Ý tưởng và thuật toán
 
-Bản mặc định 1.7 lấy đầu ra gộp của MobileNetV2 trong tệp TFLite và bỏ qua phần tính điểm cũ của bản 1.6. DINOv2 cung cấp thêm thông tin về cả ảnh và vùng giữa. Xem [dữ liệu và cách huấn luyện](../training/README.md).
+Bản 1.7 và 1.8 lấy đầu ra gộp của MobileNetV2 trong tệp TFLite và bỏ qua phần tính điểm cũ của bản 1.6. DINOv2 cung cấp thêm thông tin về cả ảnh và vùng giữa. Xem [dữ liệu và cách huấn luyện](../training/README.md).
 
 | Bước | Chương trình thực hiện |
 |---|---|
@@ -89,6 +106,7 @@ Bản mặc định 1.7 lấy đầu ra gộp của MobileNetV2 trong tệp TFLi
 | Chuẩn hóa | Thu về RGB 224 × 224. MobileNetV2 dùng `pixel / 127.5 - 1`. DINOv2 dùng RGB chia 255, trừ trung bình và chia độ lệch chuẩn từng kênh. |
 | Tính điểm | Chuẩn hóa và ghép bốn nhóm đặc trưng, tính điểm bảy lớp bằng hồi quy logistic đa lớp và softmax. Tra `labels.txt` và `bins.txt` để sắp xếp nhãn. |
 | Hiệu chỉnh tùy chọn | So độ tương đồng cosin với bốn mẫu. Mẫu gần và tách rõ đối thủ mới có trọng số cao. Nếu mọi mẫu đều xa hoặc đồng điểm, giữ nguyên kết quả chung. Ngưỡng nhận nền nghiêm ngặt hơn ngưỡng vật. |
+| Lấy mẫu webcam | Cách nhau ít nhất 100 ms, hay 300 ms khi ảnh thu nhỏ 32 × 32 gần giống lần phân tích trước và chưa có chuỗi cần xác nhận. Thay đổi khung, hiệu chỉnh hoặc chuyển lượt sẽ đặt lại lịch. Màn hình xem trước cập nhật độc lập. |
 | Bắt đầu lượt | Webcam sẵn sàng ngay khi mở. Sau mỗi lượt đã tính, cần **6 khung liên tiếp** có nhãn nền trống đạt **0,85**, hoặc nhấn **Space** để bắt đầu lượt mới. |
 | Ghi nhận | Một trong ba nhãn hiển thị phải đứng đầu **8 khung liên tiếp**, mỗi khung đạt ít nhất **0,85**. Đổi nhãn hoặc tụt điểm sẽ ngắt chuỗi. Ảnh tĩnh chỉ xét một lần. |
 
@@ -99,6 +117,7 @@ Bản mặc định 1.7 lấy đầu ra gộp của MobileNetV2 trong tệp TFLi
 | `windows.cmd --demo` | Chạy mô hình thật trên chuỗi ảnh tĩnh nền → bút → nền → giấy → nền → vở → nền. Mỗi ảnh giữ nguyên trong nhiều khung mô phỏng. |
 | `windows.cmd --demo --show` | Hiển thị chuỗi nói trên giao diện giống chế độ webcam. |
 | `windows.cmd --image du-lieu/test/giay/trashnet-paper98.jpg` | In ba điểm hiển thị cho một ảnh. Thêm `--show` để xem giao diện. |
+| `windows.cmd --eval-all` | Xét 153 ảnh thuộc ba bộ với một lần nạp mô hình. |
 | `windows.cmd --eval du-lieu/test` | Đếm số đúng ở ngưỡng đã chọn và số ảnh bỏ qua đúng. |
 | `windows.cmd --eval du-lieu/test-moi --csv > ket-qua.csv` | Xuất từng ảnh với các cột `tep,nhan_that,du_doan,diem,dat_nguong,dung`. Hai cờ cuối dùng 1 hoặc 0. Điểm nằm từ 0 đến 1. Chọn tên tệp mới mỗi lần muốn giữ báo cáo cũ. Trong Excel, chọn Data → From Text/CSV, dấu phân cách là dấu phẩy. |
 | `windows.cmd --camera 1` | Thử camera USB hoặc camera thứ hai. |

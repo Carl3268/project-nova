@@ -23,11 +23,7 @@ goto :after
 "bin\phanloairac.exe" --camera 0 --log
 goto :after
 :test
-"bin\phanloairac.exe" --eval du-lieu/test
-if not "%ERRORLEVEL%"=="0" goto :error
-"bin\phanloairac.exe" --eval du-lieu/test-moi
-if not "%ERRORLEVEL%"=="0" goto :error
-"bin\phanloairac.exe" --eval du-lieu/test-la
+"bin\phanloairac.exe" --eval-all
 :after
 if not "%ERRORLEVEL%"=="0" goto :error
 goto :menu

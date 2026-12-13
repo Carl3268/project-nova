@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(PhanLoaiRac VERSION 1.7.0 LANGUAGES CXX)
+project(PhanLoaiRac VERSION 1.8.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -43,6 +43,9 @@ if(WITH_CAMERA)
     target_link_libraries(test_webcam PRIVATE vision)
     add_test(NAME webcam_replay COMMAND test_webcam)
     set_tests_properties(webcam_replay PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    add_test(NAME full_evaluation COMMAND phanloairac --eval-all)
+    set_tests_properties(full_evaluation PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+      PASS_REGULAR_EXPRESSION "Bo qua dung: 23/24")
     add_test(NAME classroom_demo COMMAND phanloairac --demo)
     add_test(NAME evaluation_csv COMMAND ${CMAKE_COMMAND}
       -DAPP=$<TARGET_FILE:phanloairac> -DROOT=${PROJECT_SOURCE_DIR}

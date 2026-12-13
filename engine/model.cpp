@@ -28,7 +28,8 @@ void read_exact(const fs::path &p, void *dst, std::size_t n) {
 
 ov::InferRequest compile(ov::Core &core, const std::shared_ptr<ov::Model> &net) {
     auto compiled = core.compile_model(net, "CPU", ov::hint::inference_precision(ov::element::f32),
-                                       ov::hint::performance_mode(ov::hint::PerformanceMode::LATENCY));
+                                       ov::num_streams(1), ov::inference_num_threads(2),
+                                       ov::hint::enable_cpu_pinning(false));
     return compiled.create_infer_request();
 }
 
@@ -41,23 +42,33 @@ void normalize(float *v, int n) {
 } // namespace
 
 struct Model::Impl {
-    ov::Core core;
     ov::InferRequest request, dino;
     bool hybrid = false;
     std::array<std::array<float, dims+1>, 7> head{};
 
-    void load_school(const fs::path &dir) {
-        read_exact(dir/"school.bin", head.data(), sizeof(head));
-        std::ifstream in(dir/"dinov2.xml", std::ios::binary);
+    std::shared_ptr<ov::Model> read_backbone(ov::Core &core, const fs::path &dir) {
+        constexpr std::size_t bytes = 44111828, chunk = 9000000;
+        // Packaged sessions can map one contiguous file without allocating a copy.
+        auto xml_path = dir/"dinov2.xml", weights_path = dir/"dinov2.bin";
+        if (fs::is_regular_file(weights_path)) {
+            if (fs::file_size(weights_path)!=bytes)
+                throw std::runtime_error("Sai kich thuoc dinov2.bin");
+            return core.read_model(xml_path, weights_path);
+        }
+        // The repository and VS Code exports keep the original five parts.
+        std::ifstream in(xml_path, std::ios::binary);
         if (!in) throw std::runtime_error("Thieu dinov2.xml");
         std::string xml((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-        // Join the five chunks in memory, including when running from a read-only folder.
-        constexpr std::size_t bytes = 44111828, chunk = 9000000;
         ov::Tensor weights(ov::element::u8, {bytes});
         for (std::size_t off=0; off<bytes; off+=chunk)
             read_exact(dir/("dinov2.bin.0"+std::to_string(off/chunk)),
                        weights.data<unsigned char>()+off, std::min(chunk, bytes-off));
-        auto net = core.read_model(xml, weights);
+        return core.read_model(xml, weights);
+    }
+
+    void load_school(ov::Core &core, const fs::path &dir) {
+        read_exact(dir/"school.bin", head.data(), sizeof(head));
+        auto net = read_backbone(core, dir);
         if (net->inputs().size()!=1 || net->outputs().size()!=1 ||
             net->input().get_shape()!=ov::Shape{1,3,224,224} ||
             net->output().get_shape()!=ov::Shape{1,tokens+1,channels} ||
@@ -102,7 +113,13 @@ struct Model::Impl {
 Model::Model(const char *path, int classes) : impl_(std::make_unique<Impl>()) {
     if (classes != 4 && classes != 5 && classes != 7)
         throw std::invalid_argument("Can 4, 5 hoac 7 nhan.");
-    auto network = impl_->core.read_model(path);
+    ov::Core core;
+    const auto dir = fs::path(path).parent_path();
+    if (fs::exists(dir/"school.bin") || fs::exists(dir/"dinov2.xml")) {
+        if (classes!=7) throw std::runtime_error("Bo nhan NOVA can 7 lop.");
+        impl_->load_school(core, dir);
+    }
+    auto network = core.read_model(path);
     if (network->inputs().size() != 1 || network->outputs().size() != 1)
         throw std::runtime_error("Can model gom mot dau vao va mot dau ra.");
     const auto input = network->input();
@@ -114,9 +131,7 @@ Model::Model(const char *path, int classes) : impl_(std::make_unique<Impl>()) {
         output.get_element_type() != ov::element::f32)
         throw std::runtime_error("Can model Float32 RGB [1,224,224,3] -> [1,so nhan].");
     network->reshape(image_shape);
-    const auto dir = fs::path(path).parent_path();
-    if (fs::exists(dir/"school.bin") || fs::exists(dir/"dinov2.xml")) {
-        if (classes!=7) throw std::runtime_error("Bo nhan NOVA can 7 lop.");
+    if (impl_->hybrid) {
         // Use the pooled MobileNet features, bypassing the 1.6 softmax head.
         std::shared_ptr<ov::Node> pool;
         for (const auto &op : network->get_ordered_ops())
@@ -124,9 +139,8 @@ Model::Model(const char *path, int classes) : impl_(std::make_unique<Impl>()) {
         if (!pool || pool->get_output_shape(0)!=ov::Shape{1,mobile})
             throw std::runtime_error("Sai MobileNet. Dat model tuy chinh trong thu muc rieng.");
         network=std::make_shared<ov::Model>(ov::OutputVector{pool->output(0)}, network->get_parameters());
-        impl_->load_school(dir);
     }
-    impl_->request=compile(impl_->core, network);
+    impl_->request=compile(core, network);
     if (impl_->request.get_output_tensor().get_shape()!=ov::Shape{1,static_cast<size_t>(impl_->hybrid?mobile:classes)})
         throw std::runtime_error("Model khong tra ve dung so diem.");
 }

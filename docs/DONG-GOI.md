@@ -1,6 +1,6 @@
 # Tạo và kiểm tra NOVA.exe
 
-Chỉ cần chạy thử? Tải [NOVA.exe cho Windows x64](https://github.com/Carl3268/project-nova/releases/download/v1.7.0/NOVA.exe) và mở **Demo**. Phần dưới dành cho người muốn tạo lại ứng dụng hoặc kiểm tra cách phát hành.
+Chỉ cần chạy thử? Tải [NOVA.exe cho Windows x64](https://github.com/Carl3268/project-nova/releases/download/v1.8.0/NOVA.exe) và mở **Demo**. Phần dưới dành cho người muốn tạo lại ứng dụng hoặc kiểm tra cách phát hành.
 
 ## Biên dịch từ mã nguồn
 
@@ -34,8 +34,8 @@ SHA-256 đối chiếu nội dung với đúng bản phát hành, không thay th
 ## Các bước đóng gói
 
 1. [build.py](../windows/build.py) biên dịch C++17 với CMake, chạy kiểm thử và gọi [dong-goi.cmake](../windows/dong-goi.cmake) để tạo thư mục chạy chứa OpenCV, OpenVINO, oneTBB, thông báo giấy phép và ba bộ ảnh đánh giá.
-2. [pack.py](../windows/launcher/pack.py) nén zlib riêng từng tệp vào `payload.bin` và tạo bảng vị trí `files.inc`. Ảnh lấy theo `du-lieu/nguon.csv`. Bộ đóng gói bỏ qua ảnh thu tại nhà, nhật ký và các phần cài đặt cũ. Nếu thêm mã mới, kiểm tra danh sách ở hàm `collect`.
-3. [CMake của trình mở](../windows/launcher/CMakeLists.txt) biên dịch [app.cpp](../windows/launcher/app.cpp), giao diện [app.rc](../windows/launcher/app.rc), manifest và phần giải nén của zlib đi cùng OpenCV. Khi sử dụng, trình mở chỉ bung các tệp chạy vào thư mục tạm riêng cho từng phiên. **Xuất dự án cho VS Code** mới giải nén toàn bộ và từ chối ghi đè thư mục đã tồn tại.
+2. [pack.py](../windows/launcher/pack.py) nén zlib riêng từng tệp vào `payload.bin` và tạo bảng vị trí `files.inc`. Chỉ lấy 153 ảnh đánh giá theo `du-lieu/nguon.csv`. Bản chạy và thư mục xuất VS Code bỏ qua `du-lieu/train`, `PhanLoaiRac.tm` và `model/tfjs`. Chúng vẫn có trong kho mã nguồn. Bộ đóng gói bỏ qua ảnh thu tại nhà, nhật ký và các phần cài đặt cũ. Nếu thêm mã mới, kiểm tra danh sách ở hàm `collect`.
+3. [CMake của trình mở](../windows/launcher/CMakeLists.txt) biên dịch [app.cpp](../windows/launcher/app.cpp), giao diện [app.rc](../windows/launcher/app.rc), manifest và phần giải nén của zlib đi cùng OpenCV. Khi sử dụng, trình mở chỉ bung các tệp chạy vào thư mục tạm riêng cho từng phiên. Khi thu mẫu chỉ cần phần chạy. Mô hình được giải nén khi nhận diện. Ảnh đánh giá chỉ cần cho demo và kiểm tra. Năm phần nhị phân DINOv2 được ghi nối tiếp thành một tệp trong thư mục tạm. **Xuất dự án cho VS Code** giữ năm phần riêng, giải nén toàn bộ nội dung gói và từ chối ghi đè thư mục đã tồn tại.
 4. [verify.py](../windows/launcher/verify.py) đọc tài nguyên PE, kiểm tra manifest, nút tiếng Việt và đối chiếu từng tệp đã giải nén với nguồn. Sau đó `NOVA.exe --self-test` chạy demo từ chính gói và kiểm tra ba lượt nhận diện.
 
 ## Phát hành trên GitHub

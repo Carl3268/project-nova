@@ -53,6 +53,10 @@ def verify(exe, package, runtime):
     payload = resource(10, 10)
     check(payload == (package / 'payload.bin').read_bytes(), 'Embedded data mismatch')
     files = collect(runtime)
+    check(not any(n.startswith(('du-lieu/train/', 'model/tfjs/')) or n == 'PhanLoaiRac.tm'
+                  for n in files), 'Training assets in the runtime package')
+    check(sum(n.startswith('du-lieu/test') and n.endswith('.jpg') for n in files) == 153,
+          'Missing evaluation files')
     cursor = 0
     for row in (package / 'files.inc').read_text(encoding='ascii').splitlines():
         match = re.fullmatch(r'    \{ L"([^"]+)", (\d+), (\d+), (\d+), (true|false) \},', row)

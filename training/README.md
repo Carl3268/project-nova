@@ -29,7 +29,7 @@ Bộ này dùng trong giai đoạn phát triển. Có 16 nền phòng khác vớ
 
 ## Dữ liệu và cách chạy lại
 
-Ứng dụng đã có trọng số. Chỉ cần Python nếu muốn tái tạo thí nghiệm. Dùng Python với OpenVINO 2025.4.0, NumPy 2.3.5, Pillow 13.0.0 và scikit-learn 1.8.0. Bản chạy gốc dùng CPU. Kết quả có thể lệch nhỏ tùy thư viện và phần cứng.
+Dùng [kho mã nguồn đầy đủ](https://github.com/Carl3268/project-nova/tree/v1.8.0) để có thư mục `du-lieu/train`. Bản xuất từ NOVA.exe đã lược bỏ ảnh học. Ứng dụng đã có trọng số. Chỉ cần Python nếu muốn tái tạo thí nghiệm. Dùng Python với OpenVINO 2025.4.0, NumPy 2.3.5, Pillow 13.0.0 và scikit-learn 1.8.0. Bản chạy gốc dùng CPU. Kết quả có thể lệch nhỏ tùy thư viện và phần cứng.
 
 [openimages.csv](openimages.csv) ghi riêng vai trò đối với N.O.V.A. trong cột `use`. Cột `openimages_split` là tên thư mục gốc của Open Images. Không dùng kết quả này để công bố điểm chuẩn Open Images. Ảnh nguồn không được phát hành lại. Giữ nguyên mã ảnh ở dạng chuỗi kể cả số 0 đầu. Mẫu URL tải một ảnh là `https://open-images-dataset.s3.amazonaws.com/{openimages_split}/{image_id}.jpg`. Xem [ghi công và điều khoản](../NOTICE.md).
 

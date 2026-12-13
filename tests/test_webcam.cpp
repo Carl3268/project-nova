@@ -20,6 +20,18 @@ int main() {
     Calibration profile;
     profile.toggle();
     cv::Mat full(336,480,CV_8UC3,cv::Scalar(75,110,180));
+    WebcamSampler sampler;
+    const auto now = WebcamSampler::Clock::time_point{};
+    using namespace std::chrono_literals;
+    check(sampler.due(full,false,now));
+    check(!sampler.due(full,true,now+90ms));
+    check(!sampler.due(full,false,now+100ms));
+    check(sampler.due(full,false,now+300ms));
+    check(sampler.due(full,true,now+400ms));
+    full.setTo(cv::Scalar(20,30,40));
+    check(sampler.due(full,false,now+500ms));
+    sampler.reset();
+    check(sampler.due(full,false,now+510ms));
     check(webcam_crop(full,0).size()==cv::Size(336,336));
     check(webcam_crop(full,2).size()==cv::Size(168,168));
     for (int pass=0; pass<2; ++pass) {

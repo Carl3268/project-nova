@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <string_view>
 #include <vector>
 #include <stdexcept>
 #include <zlib.h>
@@ -32,7 +33,8 @@ HWND window;
 HFONT titleFont;
 HANDLE process;
 fs::path session;
-bool secondSet, thirdSet;
+enum Parts : unsigned { Tools=1, Brain=2, Photos=4, Full=8 };
+unsigned extracted = 0;
 bool installing;
 wstring report;
 
@@ -55,27 +57,62 @@ void removeSession(const fs::path& path) {
     std::error_code ec;
     if (!path.empty()) fs::remove_all(path,ec);
 }
-void extract(const fs::path& dir, bool full) {
+// One shared 64 KiB output block, including for the largest DLL.
+void unpack(const Entry& file, const Bytef* input, std::ofstream& out,
+            std::vector<Bytef>& block) {
+    z_stream stream{};
+    stream.next_in=const_cast<Bytef*>(input);
+    stream.avail_in=file.compressed;
+    if (inflateInit(&stream)!=Z_OK) throw std::runtime_error("Inflate");
+    int result;
+    do {
+        stream.next_out=block.data();
+        stream.avail_out=static_cast<uInt>(block.size());
+        result=inflate(&stream,Z_NO_FLUSH);
+        if (stream.total_out>file.bytes || (result!=Z_OK && result!=Z_STREAM_END)) break;
+        out.write(reinterpret_cast<const char*>(block.data()),block.size()-stream.avail_out);
+    } while (out && result==Z_OK);
+    bool valid=out && result==Z_STREAM_END && stream.total_out==file.bytes && !stream.avail_in;
+    inflateEnd(&stream);
+    if (!valid) throw std::runtime_error("Checksum or write");
+}
+
+void extract(const fs::path& dir, unsigned parts) {
     auto resource=FindResourceW(nullptr,MAKEINTRESOURCEW(10),RT_RCDATA);
     if (!resource) throw std::runtime_error("Data");
     auto data=static_cast<const Bytef*>(LockResource(LoadResource(nullptr,resource)));
     DWORD size=SizeofResource(nullptr,resource);
     if (!data) throw std::runtime_error("Resource");
+    std::vector<Bytef> block(64*1024);
+    const bool full=(parts & Full)!=0;
+    int chunk=0;
     for (const auto& file:files) {
-        if (!full && !file.runtime) continue;
+        const std::wstring_view name(file.name);
+        if (!full) {
+            if (!file.runtime) continue;
+            const unsigned group = name.find(L"du-lieu/")==0 ? Photos :
+                                  name.find(L"model/")==0 ? Brain : Tools;
+            if (!(parts & group)) continue;
+        }
         if (file.offset>size || file.compressed>size-file.offset)
             throw std::runtime_error("Size");
-        std::vector<Bytef> buffer(file.bytes+1);
-        uLongf bytes=static_cast<uLongf>(buffer.size());
-        if (uncompress(buffer.data(),&bytes,data+file.offset,file.compressed)!=Z_OK || bytes!=file.bytes)
-            throw std::runtime_error("Checksum");
         auto target=dir/file.name;
+        auto mode=std::ios::binary|std::ios::trunc;
+        // The index is sorted by path. Stream consecutive parts to a single
+        // memory-mappable IR file. A source export preserves the five originals.
+        if (!full && name.find(L"model/dinov2.bin.0")==0) {
+            if (name!=wstring(L"model/dinov2.bin.0")+std::to_wstring(chunk))
+                throw std::runtime_error("IR order");
+            if (chunk++>0) mode=std::ios::binary|std::ios::app;
+            target=dir/L"model/dinov2.bin";
+        }
         fs::create_directories(target.parent_path());
-        std::ofstream out(target,std::ios::binary);
-        out.write(reinterpret_cast<const char*>(buffer.data()),bytes);
+        std::ofstream out(target,mode);
+        unpack(file,data+file.offset,out,block);
         out.close();
         if (!out) throw std::runtime_error("Write");
     }
+    if ((parts & Brain) && !full && chunk!=5) throw std::runtime_error("IR missing");
 }
 void exportProject() {
     IFileOpenDialog* dialog=nullptr;
@@ -104,7 +141,7 @@ void exportProject() {
     UpdateWindow(window);
     auto staging=createFolder(base);
     try {
-        extract(staging,true);
+        extract(staging,Full);
         if (!MoveFileW(staging.c_str(),target.c_str())) throw std::runtime_error("Move");
     } catch (...) {
         removeSession(staging);
@@ -112,7 +149,7 @@ void exportProject() {
     }
     setText(Status,L"Đã xuất dự án");
     setText(Output,L"Mở thư mục này trong VS Code rồi chọn Terminal > Run Task > NOVA · Demo.\r\n\r\n"+
-        target.wstring()+L"\r\n\r\nXem NOVA.txt để thử ảnh, webcam hoặc huấn luyện lại.");
+        target.wstring()+L"\r\n\r\nXem NOVA.txt để chạy thử. Bộ dữ liệu huấn luyện có trên GitHub.");
     ShellExecuteW(window,L"open",target.c_str(),nullptr,nullptr,SW_SHOWNORMAL);
 }
 bool runtimeReady() {
@@ -158,15 +195,20 @@ void offerRuntime() {
 }
 
 void launch(const wstring& args, const wchar_t* workDir = nullptr) {
-    if (session.empty()) {
-        setText(Status,L"Đang chuẩn bị mô hình và thư viện…");
+    unsigned needed = Tools;
+    if (args.find(L"--collect")!=0) needed |= Brain;
+    if (args.find(L"--demo")==0 || args==L"--eval-all") needed |= Photos;
+    if (needed & ~extracted) {
+        setText(Status,L"Đang chuẩn bị tệp cần dùng…");
         UpdateWindow(window);
-        auto dir=createFolder(fs::temp_directory_path());
+        if (session.empty()) session=createFolder(fs::temp_directory_path());
         try {
-            extract(dir,false);
-            session=dir;
+            extract(session,needed & ~extracted);
+            extracted |= needed;
         } catch (...) {
-            removeSession(dir);
+            removeSession(session);
+            session.clear();
+            extracted=0;
             throw;
         }
     }
@@ -197,9 +239,8 @@ void launch(const wstring& args, const wchar_t* workDir = nullptr) {
     process=pi.hProcess;
     CloseHandle(pi.hThread);
     busy(true);
-    setText(Status,secondSet ? L"Đang kiểm tra bộ 77 ảnh…" :
-        args==L"--eval du-lieu/test-la" ? L"Đang kiểm tra 24 ảnh đối chứng…" :
-        args==L"--eval du-lieu/test-moi" ? L"Đang kiểm tra bộ 52 ảnh…" : L"Đang chạy • Nhấn Q hoặc Esc trong cửa sổ ảnh để dừng");
+    setText(Status,args==L"--eval-all" ? L"Đang kiểm tra 153 ảnh…" :
+                   L"Đang chạy • Nhấn Q hoặc Esc trong cửa sổ ảnh để dừng");
 }
 void finished() {
     if (!process || WaitForSingleObject(process,0)!=WAIT_OBJECT_0) return;
@@ -234,20 +275,6 @@ void finished() {
         if (exitCode==0xc0000135 || exitCode==0xc0000139) offerRuntime();
         return;
     }
-    if (secondSet) {
-        secondSet=false;
-        report+=L"\r\nBộ 52 ảnh\r\n";
-        setText(Output,report);
-        launch(L"--eval du-lieu/test-moi");
-        return;
-    }
-    if (thirdSet) {
-        thirdSet=false;
-        report+=L"\r\nBộ 24 ảnh đối chứng\r\n";
-        setText(Output,report);
-        launch(L"--eval du-lieu/test-la");
-        return;
-    }
     setText(Status,L"Hoàn tất");
     setText(Output,report.empty()?L"Đã đóng cửa sổ ảnh.":report);
 }
@@ -262,16 +289,14 @@ void start(int id) {
     }
     const wstring logging=IsDlgButtonChecked(window,AutoLog)==BST_CHECKED ? L" --log" : L"";
     if (!runtimeReady()) return offerRuntime();
-    secondSet=thirdSet=id==Evaluate;
     report.clear();
     if (id==Demo) {
         setText(Output,L"Ứng dụng sẽ nhận diện lần lượt bút, giấy và vở. Cửa sổ ảnh tự đóng sau khi chạy xong.");
         return launch(L"--demo --show"+logging);
     }
     if (id==Evaluate) {
-        report=L"Bộ 77 ảnh\r\n";
         setText(Output,L"Đang đánh giá trên ba bộ ảnh đã gắn nhãn.");
-        return launch(L"--eval du-lieu/test");
+        return launch(L"--eval-all");
     }
     if (id==Photo) {
         std::vector<wchar_t> filename(32768);
@@ -346,7 +371,13 @@ int selfTest() {
     int result=1;
     try {
         dir=createFolder(fs::temp_directory_path());
-        extract(dir,false);
+        extract(dir,Tools);
+        if (fs::exists(dir/L"model") || fs::exists(dir/L"du-lieu"))
+            throw std::runtime_error("Unexpected capture data");
+        extract(dir,Brain);
+        if (fs::exists(dir/L"du-lieu") || fs::file_size(dir/L"model/dinov2.bin")!=44111828)
+            throw std::runtime_error("Unexpected model data");
+        extract(dir,Photos);
         const auto exe=dir/L"bin/phanloairac.exe";
         wstring cmd=L"\""+exe.wstring()+L"\" --demo --log-dir smoke";
         STARTUPINFOW si{};

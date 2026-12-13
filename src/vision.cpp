@@ -114,13 +114,38 @@ std::string percent(float score) {
 }
 } // namespace
 
+// Compare with the last *inferred* scene. Slow motion accumulates instead
+// of disappearing between adjacent previews. Never reuse a vote for counting.
+bool WebcamSampler::due(const cv::Mat &region, bool confirming, Clock::time_point now) {
+    using namespace std::chrono;
+    const auto elapsed = now-last_;
+    if (!reference_.empty() && elapsed < milliseconds(100)) return false;
+    cv::resize(region,thumbnail_,{32,32},0,0,cv::INTER_LINEAR);
+    if (!reference_.empty() && !confirming && elapsed < milliseconds(300) &&
+        cv::norm(thumbnail_,reference_,cv::NORM_L1) < 3.0*32*32*3) return false;
+    thumbnail_.copyTo(reference_);
+    last_=now;
+    return true;
+}
+
+void draw_preview(cv::Mat &ui, const cv::Mat &frame) {
+    // Show exactly the square the classifier sees, including for landscape photos.
+    cv::resize(frame(center_square(frame)),ui(cv::Rect(22,82,480,480)),{480,480});
+    for (int a : {-1,1}) for (int b : {-1,1}) {
+        cv::Point corner(262+a*225,322+b*225);
+        cv::line(ui,corner,corner-cv::Point(25*a,0),paper,3);
+        cv::line(ui,corner,corner-cv::Point(0,25*b),paper,3);
+    }
+}
+
 cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &scores,
                     float threshold, View view, const std::array<int, 4> &counts, int step,
-                    const Calibration *profile, int zoom) {
+                    const Calibration *profile, int zoom, cv::Mat ui) {
     const auto best = strongest(scores);
     bool unsure = !visible_class(best.bin) || best.score < threshold;
     const auto accent = unsure ? muted : colors[best.bin];
-    cv::Mat ui(610,1000,CV_8UC3,Color(247,246,242));
+    ui.create(610,1000,CV_8UC3);
+    ui.setTo(Color(247,246,242));
     cv::rectangle(ui,{0,0,1000,62},ink,cv::FILLED);
     for (int i=0;i<3;++i)
         cv::line(ui,{24+9*i,39},{32+9*i,23},Color(185,224,68),4,cv::LINE_AA);
@@ -131,13 +156,7 @@ cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &sc
     if (view==View::Live) source += zoom==1 ? "   1.5x" : zoom==2 ? "   2x" : "   1x";
     text(ui,source,836,31,16,Color(185,224,68),150,true);
 
-    // Show exactly the square the classifier sees, including for landscape photos.
-    cv::resize(frame(center_square(frame)),ui(cv::Rect(22,82,480,480)),{480,480});
-    for (int a : {-1,1}) for (int b : {-1,1}) {
-        cv::Point corner(262+a*225,322+b*225);
-        cv::line(ui,corner,corner-cv::Point(25*a,0),paper,3);
-        cv::line(ui,corner,corner-cv::Point(0,25*b),paper,3);
-    }
+    draw_preview(ui,frame);
     cv::rectangle(ui,{522,82,456,480},paper,cv::FILLED);
     if (profile && profile->paused()) {
         const int stage = profile->step();

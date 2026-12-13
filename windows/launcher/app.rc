@@ -4,7 +4,7 @@
 
 100 DIALOGEX 0, 0, 348, 313
 STYLE 0x80C808C8
-CAPTION "Project N.O.V.A. 1.7   |   Windows x64"
+CAPTION "Project N.O.V.A. 1.8   |   Windows x64"
 FONT 10, "Segoe UI", 400, 0, 1
 BEGIN
     LTEXT "N.O.V.A.", 110, 14, 8, 156, 24
@@ -24,8 +24,8 @@ BEGIN
     PUSHBUTTON "Đóng", 2, 261, 276, 73, 23
 END
 1 VERSIONINFO
-FILEVERSION 1,7,0,0
-PRODUCTVERSION 1,7,0,0
+FILEVERSION 1,8,0,0
+PRODUCTVERSION 1,8,0,0
 FILEOS 0x40004
 FILETYPE 1
 BEGIN
@@ -34,7 +34,7 @@ BEGIN
         BLOCK "040904B0"
         BEGIN
             VALUE "FileDescription", "N.O.V.A. - School supplies classifier\0"
-            VALUE "FileVersion", "1.7.0\0"
+            VALUE "FileVersion", "1.8.0\0"
             VALUE "ProductName", "Project N.O.V.A.\0"
             VALUE "OriginalFilename", "NOVA.exe\0"
         END

@@ -2,9 +2,18 @@
 
 **Nhận diện đồ dùng học tập qua webcam hoặc ảnh trên máy** · C++17 · OpenCV · OpenVINO
 
-**[Tải NOVA.exe cho Windows x64 · 1.7.0](https://github.com/Carl3268/project-nova/releases/download/v1.7.0/NOVA.exe)** · [SHA-256](https://github.com/Carl3268/project-nova/releases/download/v1.7.0/NOVA.exe.sha256) · [Mã nguồn](src/)
+**[Tải NOVA.exe cho Windows x64 · 1.8.0](https://github.com/Carl3268/project-nova/releases/download/v1.8.0/NOVA.exe)** · [SHA-256](https://github.com/Carl3268/project-nova/releases/download/v1.8.0/NOVA.exe.sha256) · [Mã nguồn](src/)
 
 N.O.V.A. hiển thị ba nhóm **Bút, Giấy, Vở**. Chương trình chạy ngoại tuyến trên CPU. Mỗi lần đưa một vật vào giữa khung hình. Với vở, nên để camera nhìn rõ cả bìa và gáy. Một trang mở chiếm hết khung hình dễ bị nhầm thành giấy rời.
+
+## Bản 1.8 tiết kiệm tài nguyên
+
+- Giữ nguyên mô hình, ngưỡng 85% và quy tắc đếm của bản 1.7. Phần nhận diện dùng tối đa hai luồng suy luận OpenVINO, xử lý từng ảnh một.
+- Khi giữ vật, hãy chờ khoảng một giây để máy phân tích đủ 8 lần. Webcam phân tích tối đa 10 lần/giây khi có thay đổi hoặc đang xác nhận, khoảng 3 lần/giây khi cảnh đứng yên. Các khung hình chỉ dùng để xem trước không được tính vào bộ đếm.
+- Trong lúc hiệu chỉnh, mô hình chỉ chạy khi bạn lấy mẫu. Nút **Kiểm tra 153 ảnh** nạp mô hình một lần cho cả ba bộ.
+- Bản Windows và thư mục xuất cho VS Code có đủ phần chạy, mã nguồn C++ và 153 ảnh kiểm tra. Muốn huấn luyện lại, tải [mã nguồn đầy đủ](https://github.com/Carl3268/project-nova/tree/v1.8.0) để có 535 ảnh học, tệp Teachable Machine và TensorFlow.js.
+
+[So sánh tài nguyên và giới hạn phép đo](docs/HUONG-DAN.md#so-sanh-18)
 
 ## Khi cầm vật trước webcam trong phòng học
 
@@ -40,7 +49,7 @@ Bản 1.6 hay nhận nhầm cả căn phòng là vở. Bản 1.7 kết hợp đ�
 
 Chọn **Kiểm tra 153 ảnh** để chạy lại bảng sau. Các số đo dùng ngưỡng **85%**, chưa hiệu chỉnh webcam. Mỗi vật phải đúng nhãn và đạt ngưỡng. Với ảnh ngoài ba nhóm, kết quả mong đợi là **Chưa nhận diện**.
 
-| Nhóm | 1.6 | 1.7 |
+| Nhóm | 1.6 | 1.7 và 1.8 |
 |---|---:|---:|
 | Bút | 8/9 | 8/9 |
 | Giấy rời | 24/28 | 26/28 |
@@ -51,9 +60,9 @@ Một số ảnh ở trên từng dùng khi phân tích lỗi hoặc trình di�
 
 ## Học lại mô hình và phát triển
 
-Bấm **Thu mẫu** rồi nhấn **1** để lưu ảnh bút, **2** cho giấy, **3** cho vở. Mở [PhanLoaiRac.tm](PhanLoaiRac.tm) trong Teachable Machine để thử huấn luyện trên 535 ảnh của dự án. [Nguồn và giấy phép ảnh](du-lieu/nguon.csv).
+Bấm **Thu mẫu** rồi nhấn **1** để lưu ảnh bút, **2** cho giấy, **3** cho vở. Mở [PhanLoaiRac.tm](https://github.com/Carl3268/project-nova/blob/v1.8.0/PhanLoaiRac.tm) trong Teachable Machine để thử huấn luyện trên 535 ảnh của dự án. [Nguồn và giấy phép ảnh](du-lieu/nguon.csv).
 
-Ứng dụng mặc định dùng thêm DINOv2 và trọng số [học bằng Python](training/README.md). Tệp `.tm` và bản TensorFlow.js cũ vẫn được giữ riêng. Mô hình xuất trực tiếp bằng Teachable Machine có thể cho kết quả khác ứng dụng 1.7.
+Ứng dụng mặc định dùng thêm DINOv2 và trọng số [học bằng Python](training/README.md). Tệp `.tm` và bản TensorFlow.js cũ vẫn được giữ riêng. Mô hình xuất trực tiếp bằng Teachable Machine có thể cho kết quả khác ứng dụng 1.8.
 
 Chọn **Xuất dự án cho VS Code** để lấy mã nguồn và thư mục chạy sẵn. Mở thư mục vừa xuất trong VS Code, chọn **Terminal → Run Task** hoặc chạy trong PowerShell.
 

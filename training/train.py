@@ -23,6 +23,8 @@ def examples(folder, temp):
         rows = list(csv.DictReader(f))
     if len({r["image_id"] for r in rows}) != len(rows):
         raise ValueError("Overlapping source photos")
+    if not (ROOT / "du-lieu/train").is_dir():
+        raise FileNotFoundError("Missing du-lieu/train. Use the full GitHub checkout.")
     samples = [
         (p, p.parent.name, 3) for p in sorted((ROOT / "du-lieu/train").glob("*/*.jpg"))
     ]

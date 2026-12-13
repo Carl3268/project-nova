@@ -18,9 +18,12 @@
 #include <vector>
 #include <algorithm>
 #include <cctype>
+#if defined(__GLIBC__) || defined(_MSC_VER)
+#include <malloc.h>
+#endif
 
 namespace fs = std::filesystem;
-enum class Mode { Camera, Image, Demo, Evaluate };
+enum class Mode { Camera, Image, Demo, Evaluate, Suite };
 struct Options {
     Mode mode = Mode::Camera;
     fs::path model_dir = "model", input, log_dir;
@@ -35,6 +38,7 @@ void help() {
                  "phanloairac --image FILE [--show] | --demo [--show] | --eval DIR [--csv]\n"
                  "  --log          save demo/webcam/photo results to Documents/NOVA/Nhat-ky (Windows) or nhat-ky\n"
                  "  --log-dir DIR  use a custom parent directory for each new session instead\n"
+                 "  --eval-all     run the three bundled sets with one model load\n"
                  "  --csv          one row for each evaluated image, written to stdout\n"
                  "  --threshold P  confidence in (0.5,1], default 0.85\n"
                  "  --stable N     consecutive object frames, default 8\n"
@@ -60,12 +64,14 @@ Options options(int argc, char **argv) {
                 throw std::invalid_argument("Thieu gia tri cho " + arg);
             return argv[++i];
         };
-        if (arg == "--camera" || arg == "--image" || arg == "--eval" || arg == "--demo") {
+        if (arg == "--camera" || arg == "--image" || arg == "--eval" || arg == "--eval-all" || arg == "--demo") {
             if (source)
                 throw std::invalid_argument("Chi chon mot nguon hinh anh.");
             source = true;
             if (arg == "--camera")
                 o.camera = integer(value());
+            else if (arg == "--eval-all")
+                o.mode = Mode::Suite;
             else if (arg == "--demo")
                 o.mode = Mode::Demo;
             else {
@@ -103,7 +109,7 @@ Options options(int argc, char **argv) {
         } else
             throw std::invalid_argument("Tuy chon khong hop le: " + arg);
     }
-    if (!o.log_dir.empty() && o.mode == Mode::Evaluate)
+    if (!o.log_dir.empty() && (o.mode == Mode::Evaluate || o.mode == Mode::Suite))
         throw std::invalid_argument("--log / --log-dir khong dung voi --eval.");
     if (o.show && o.mode != Mode::Demo && o.mode != Mode::Image)
         throw std::invalid_argument("--show dung cung --demo hoac --image.");
@@ -250,36 +256,54 @@ int live(Model &model, const Routes &routes, const Options &o) {
     Calibration profile;
     Calibration::Features features{};
     int zoom = 1;
+    WebcamSampler sampler;
+    cv::Mat frame, ui;
+    Scores scores{};
+    bool redraw = true;
     for (;;) {
-        cv::Mat frame;
+        using Clock = WebcamSampler::Clock;
+        auto start = Clock::now();
         if (!camera.read(frame) || frame.empty()) {
             session.stop();
             throw std::runtime_error("Mat hinh webcam. Thu lai hoac chon anh tu may.");
         }
         auto region = webcam_crop(frame,zoom);
-        auto scores = classify(model, routes, region, features.data());
-        if (!profile.paused()) {
+        if (!profile.paused() && sampler.due(region,session.gate().progress()>0,Clock::now())) {
+            scores = classify(model,routes,region,features.data());
             scores = profile.adjust(features,scores);
             int group = session.observe(strongest(scores));
             if (group) std::cout << "Da ghi nhan " << routes.name[group] << std::endl;
+            redraw = true;
         }
-        cv::imshow(title, camera_view(region, routes, scores, o.threshold, View::Live,
-                                      session.counts(), session.gate().armed() ? 1 : 0,
-                                      model.has_features() ? &profile : nullptr, zoom));
-        int key = cv::waitKey(5) & 255;
-        if (closed(title, key)) break;
+        if (redraw) {
+            ui = camera_view(region,routes,scores,o.threshold,View::Live,session.counts(),
+                             session.gate().armed()?1:0,model.has_features()?&profile:nullptr,zoom,ui);
+            redraw = false;
+        } else {
+            draw_preview(ui,region);
+        }
+        cv::imshow(title,ui);
+        auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now()-start);
+        const int delay = elapsed.count() >= 45 ? 5 : 50-static_cast<int>(elapsed.count());
+        int key = cv::waitKey(delay) & 255;
+        if (closed(title,key)) break;
         if (key == ' ') {
-            if (profile.paused()) profile.capture(features);
-            else session.next();
-        } else if ((key == 'c' || key == 'C') && model.has_features()) {
+            if (profile.paused()) {
+                // Capture the image on screen, never a cached prediction.
+                if (profile.step()<4) classify(model,routes,region,features.data());
+                profile.capture(features);
+            } else session.next();
+        } else if ((key=='c' || key=='C') && model.has_features()) {
             session.next();
             profile.toggle();
-        } else if (key == 'r' || key == 'R' ||
-                   (!profile.paused() && (key == 'z' || key == 'Z'))) {
-            if (key == 'z' || key == 'Z') zoom = (zoom+1)%3;
+        } else if (key=='r' || key=='R' ||
+                   (!profile.paused() && (key=='z' || key=='Z'))) {
+            if (key=='z' || key=='Z') zoom = (zoom+1)%3;
             profile.reset();
             session.next();
-        }
+        } else continue;
+        sampler.reset();
+        redraw = true;
     }
     session.stop();
     return 0;
@@ -332,6 +356,7 @@ int main(int argc, char **argv) {
         return 0;
     }
     try {
+        cv::setNumThreads(1);
         if ((argc == 3 || argc == 4) && std::string(argv[1]) == "--collect")
             return collect(argv[2], argc == 4 ? integer(argv[3]) : 0);
         auto o = options(argc, argv);
@@ -345,8 +370,22 @@ int main(int argc, char **argv) {
         if (!fs::is_regular_file(path))
             throw std::runtime_error("Thieu " + path);
         Model model(path.c_str(), routes.classes);
+        // Give unused compilation buffers back once, outside the frame loop.
+#if defined(__GLIBC__)
+        malloc_trim(0);
+#elif defined(_MSC_VER)
+        _heapmin();
+#endif
         if (o.mode == Mode::Demo)
             return demo(model, routes, o);
+        if (o.mode == Mode::Suite) {
+            for (const char *set : {"test","test-moi","test-la"}) {
+                o.input = fs::path("du-lieu")/set;
+                std::cout << "\n" << set << "\n";
+                if (evaluate(model,routes,o)) return 1;
+            }
+            return 0;
+        }
         if (o.mode == Mode::Evaluate)
             return evaluate(model, routes, o);
         if (o.mode == Mode::Image) {
