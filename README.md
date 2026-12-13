@@ -10,20 +10,7 @@
 
 **N.O.V.A.** là dự án mã nguồn mở ứng dụng học máy, thị giác máy tính và điều khiển nhúng để nhận dạng và phân loại rác tự động. Hệ thống kết hợp mô hình nhận dạng ảnh, chương trình suy luận bằng C++17 và cơ cấu phân loại điều khiển qua Arduino. Dự án hướng tới môi trường giáo dục STEM, cho phép huấn luyện, đánh giá và mô phỏng trước khi triển khai phần cứng.
 
-Kho mã nguồn chính thức: [Carl3268/project-nova](https://github.com/Carl3268/project-nova).
-
-Tên N.O.V.A. là định danh của dự án; tên tệp, chương trình thực thi, biến môi trường và giao thức serial hiện có được giữ nguyên để đảm bảo tương thích với các bản phát hành và hướng dẫn bên dưới.
-
-Đặt **một lon nước ngọt, một tờ giấy hoặc một vỏ bim bim** lên khay. Laptop nhận diện vật qua webcam và hiển thị điểm của từng lớp. Khi có Arduino, một servo xoay máng về đúng thùng, servo thứ hai mở cửa cho vật rơi. Có thể dạy và thử phần nhận diện từ đầu đến cuối chỉ với laptop.
-
 **Dùng ngay trên Windows 11 x64.** Tải `PhanLoaiRac_Windows_x64.zip`, giải nén toàn bộ rồi mở **Chay.cmd**. Chọn **1** để xem ba lượt gạt mô phỏng từ ảnh mẫu, **2** để dùng webcam, **3** để đánh giá trên hai bộ ảnh. Có thể thử lựa chọn 1 trước khi cấp quyền camera. Nếu Windows báo thiếu `MSVCP140.dll` hoặc `VCRUNTIME140_1.dll`, cài **Visual C++ Redistributable x64** của Microsoft rồi mở lại. [Microsoft](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist/)
-
-| Bạn muốn làm gì? | Bắt đầu ở đâu? |
-|---|---|
-| Huấn luyện trong giờ học | Mở `PhanLoaiRac.tm` trong Teachable Machine theo mục 1. |
-| Sửa và tự biên dịch C++ | Giải nén `PhanLoaiRac_CPP.zip`. Mục 2 dành cho Windows, mục 3 dành cho Linux. |
-| Gạt vật thật vào ba thùng | Lắp khay, nạp firmware và thử ba vị trí theo mục 5. |
-| Dạy một tiết hoặc cho nhóm khác làm lại | Xem mục 6 và lịch thực hành cuối README. |
 
 ## 1. Thử ngay bằng Teachable Machine
 
