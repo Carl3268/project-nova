@@ -1,4 +1,4 @@
-name: Test sorting, CSV and serial
+name: Test recognition and CSV
 on:
   push:
     branches: [main]

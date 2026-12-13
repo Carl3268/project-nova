@@ -1,6 +1,6 @@
 # Nguồn và giấy phép
 
-Mã nguồn ứng dụng, firmware, công cụ chạy, README và phần trình bày giao diện của dự án được phát hành theo MIT trong `LICENSE`. Dưới đây là các thành phần có nguồn riêng. Các ảnh JPEG đã chọn được cung cấp cùng dự án để nhóm khác có thể huấn luyện lại.
+Mã nguồn ứng dụng, công cụ chạy, README và phần trình bày giao diện của dự án được phát hành theo MIT trong `LICENSE`. Dưới đây là các thành phần có nguồn riêng. Các ảnh JPEG đã chọn được cung cấp cùng dự án để nhóm khác có thể huấn luyện lại.
 
 | Thành phần | Tác giả, nguồn và điều khoản |
 |---|---|
@@ -12,7 +12,7 @@ Mã nguồn ứng dụng, firmware, công cụ chạy, README và phần trình 
 | Mô hình nền MobileNetV2 | Google, MobileNetV2 1.00/224 đã học trên ImageNet, Apache License 2.0. Điểm xuất phát là checkpoint công khai của Teachable Machine. Bản chuyển trọng số MobileNetV2 sang Keras của Jonathan Mitchell có thông báo MIT riêng. [Model card](https://www.kaggle.com/models/google/mobilenet-v2/TensorFlow2/100-224-feature-vector) · [Checkpoint](https://storage.googleapis.com/teachable-machine-models/mobilenet_v2_weights_tf_dim_ordering_tf_kernels_1.00_224_no_top/model.json) · [Bản chuyển Keras](https://github.com/JonathanCMitchell/mobilenet_v2_keras) |
 | Các trọng số mẫu đã điều chỉnh | Dự án giữ bộ trích đặc trưng, huấn luyện mới phần phân loại năm nhãn, rồi chuyển cùng mạng sang TFLite Float32. Phần trọng số do dự án tạo và các bản mô hình kết hợp trong `model/` được phân phối theo Apache License 2.0, cùng thông báo nguồn ở đây và thông báo MIT của bản chuyển Keras. Xem `licenses/Apache-2.0.txt` và `licenses/MobileNet-Keras-MIT.txt`. |
 | Công cụ học và suy luận | Google Teachable Machine Community, TensorFlow.js, TensorFlow, OpenVINO và OpenCV 4.10/4.11 là các dự án mở dùng Apache 2.0 cho mã chính. Gói mã nguồn dẫn đến SDK của nhà phát hành. Gói chạy sẵn Windows chứa thư viện CPU OpenVINO, TFLite frontend, oneTBB và OpenCV 4.11.0. Thông báo của bản build đi kèm ở `licenses/OpenCV/` và `licenses/OpenVINO/`. Mã của zlib, libpng và libjpeg-turbo dùng giấy phép của từng dự án. Microsoft Visual C++ Redistributable là thành phần hệ thống cài qua Microsoft khi cần. [Teachable Machine](https://github.com/googlecreativelab/teachablemachine-community) · [TensorFlow.js](https://github.com/tensorflow/tfjs) · [TensorFlow](https://github.com/tensorflow/tensorflow) · [OpenVINO](https://github.com/openvinotoolkit/openvino) · [OpenCV](https://github.com/opencv/opencv) |
-| Công cụ biên dịch, điều khiển bo | CMake dùng BSD-3-Clause cho mã chính. Thư viện Arduino Servo dùng LGPL-2.1, các thành phần Arduino AVR Boards có thông báo riêng. Cài riêng bằng Arduino IDE hoặc CLI. Microsoft Visual Studio là lựa chọn biên dịch Windows và có điều khoản của Microsoft. Đường build bằng GCC trên Linux có trong README. [CMake](https://cmake.org/licensing/) · [Arduino Servo](https://github.com/arduino-libraries/Servo) · [Arduino AVR Core](https://github.com/arduino/ArduinoCore-avr) |
+| Công cụ biên dịch | CMake dùng BSD-3-Clause cho mã chính. Microsoft Visual Studio là lựa chọn biên dịch Windows và có điều khoản của Microsoft. Đường build bằng GCC trên Linux có trong docs/HUONG-DAN.md. [CMake](https://cmake.org/licensing/) |
 
 ## Các thay đổi đối với ảnh
 

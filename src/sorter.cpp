@@ -39,11 +39,11 @@ Routes Routes::read(std::istream &labels, std::istream &bin_map) {
     r.classes = static_cast<int>(bins.size());
     for (const auto &line : bins) {
         if (!numbered(line) || line[0] >= '0' + r.classes)
-            throw std::runtime_error("Ma 0: trong, 1..3: thung, 4: vat la.");
+            throw std::runtime_error("Ma 0: trong, 1..3: vat, 4: vat la.");
         int id = line[0] - '0';
         auto name = after_number(line);
         if (!r.name[id].empty() || !unique.insert(name).second)
-            throw std::runtime_error("Trung ma thung hoac trung ten trong bins.txt.");
+            throw std::runtime_error("Trung ma lop hoac trung ten trong bins.txt.");
         r.name[id] = name;
     }
     auto list = lines(labels);

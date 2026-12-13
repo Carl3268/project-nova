@@ -4,32 +4,17 @@
 
 Tài liệu này dùng đường dẫn tính từ thư mục gốc của dự án. Nếu bạn dùng bản Windows, chọn **Xuất dự án cho VS Code** để lấy thư mục có sẵn `Chay.cmd`, `bin` và mã nguồn. Nếu bạn clone repo, dùng `windows.cmd` để biên dịch theo mục 2.
 
-## N.O.V.A. 1.4
+[Ghi nhật ký CSV](NHAT-KY.md) · [Đóng gói cho Windows](DONG-GOI.md)
 
-- [Ghi nhật ký từng lượt và xuất CSV](NHAT-KY.md) cho demo, webcam và Arduino.
-- [Tạo một tệp NOVA.exe từ mã nguồn](DONG-GOI.md) và kiểm tra bản phát hành trên Windows.
-- Phiên bản này giữ lại mô hình và firmware 1.3. Nếu đã nạp firmware 1.3, bạn có thể dùng tiếp.
+### Chụp ảnh trên vùng chụp của bạn
 
-## N.O.V.A. 1.3
+Trong NOVA.exe chọn camera rồi bấm **Thu mẫu**. Phím **0** lưu nền trống, **1** lon, **2** giấy, **3** vỏ bim bim, **4** vật lạ. Bấm Q để kết thúc. Mỗi lần mở tạo một thư mục riêng ở `Pictures/NOVA-mau`. Chỉ ảnh vuông 224 × 224 tại thời điểm nhấn phím được lưu. Trong thư mục đã xuất, chạy `bin\phanloairac.exe --collect mau-vùng chụp 0` để chọn thư mục khác.
 
-### Chụp ảnh trên khay của bạn
-
-Trong NOVA.exe chọn camera rồi bấm **Thu mẫu**. Phím **0** lưu khay trống, **1** lon, **2** giấy, **3** vỏ bim bim, **4** vật lạ. Bấm Q để kết thúc. Mỗi lần mở tạo một thư mục riêng ở `Pictures/NOVA-mau`. Chỉ ảnh vuông 224 × 224 tại thời điểm nhấn phím được lưu. Trong thư mục đã xuất, chạy `bin\phanloairac.exe --collect mau-khay 0` để chọn thư mục khác.
-
-Ghi tên vùng và buổi chụp trong tên thư mục phiên. Chụp khay thật khi sáng và tối, thay đổi góc đặt vật. Thử cả vỏ bị vò, mặt bạc, giấy in màu, chai, bút và các vật dễ nhầm. Dành riêng một số món vật lý và một buổi chụp để đánh giá. Đưa các ảnh học vào đúng lớp trong Teachable Machine, huấn luyện lại rồi làm theo mục 6. Chế độ thu mẫu chỉ lưu ảnh, mô hình đang chạy chỉ đổi khi bạn nạp trọng số mới.
-
-### Cảm biến ở cửa ra
-
-Firmware 1.3 mặc định đọc cảm biến quang ngắt tia có đầu ra số tương thích Uno, **LOW khi bị chắn**. Dùng chân D2 với INPUT_PULLUP, nối chung GND và cấp nguồn theo tài liệu linh kiện. Đặt tia ngang đường rơi sau cửa, tránh đường quét của servo. Giữ D4 hở. Khi thử không dùng cảm biến, nối D4 với GND trước khi khởi động để chạy theo thời gian như phiên bản cũ. Ngắt nguồn khi thay dây.
-
-- Sau khi nạp firmware mới, gửi `HELLO`. Chế độ cảm biến trả `RAC1 SENSOR`. Firmware cũ và chế độ chỉ dùng thời gian trả `RAC1 READY`.
-- Khi tia đang thông, gửi `SORT 1`. Sau khi cửa mở, cần một lần chắn rồi thông tia, mỗi trạng thái ổn định ít nhất 6 ms. Bo đóng cửa sau 650 ms, chờ thêm ít nhất 450 ms và tối đa 1.200 ms để xác nhận. Chỉ tăng bộ đếm khi nhận đúng `DONE n`. Một tia ở cửa ra xác nhận có vật đi qua, vị trí thùng cuối cùng cần quan sát riêng.
-- `ERR NO_DROP` báo thiếu xung, `ERR BLOCKED` báo tia bị che. Ứng dụng dừng gửi lệnh. Kiểm tra khay, dây và hướng tia rồi reset bo. Thử cả vật mỏng, trong suốt và vật rơi nhanh vì cảm biến có thể bỏ sót.
-- Wokwi trong bản xuất dùng nút **DROP** thay tín hiệu D2. Nhấn rồi thả khi cửa mở. Chạy lại và bỏ qua nút để thử lỗi thiếu xung.
+Ghi tên vùng và buổi chụp trong tên thư mục phiên. Chụp vùng chụp thật khi sáng và tối, thay đổi góc đặt vật. Thử cả vỏ bị vò, mặt bạc, giấy in màu, chai, bút và các vật dễ nhầm. Dành riêng một số món vật lý và một buổi chụp để đánh giá. Đưa các ảnh học vào đúng lớp trong Teachable Machine, huấn luyện lại rồi làm theo mục 6. Chế độ thu mẫu chỉ lưu ảnh, mô hình đang chạy chỉ đổi khi bạn nạp trọng số mới.
 
 ### Dữ liệu và kiểm tra
 
-So với 1.1, bổ sung 64 ảnh giấy, 26 lon, 7 bao bì và 58 vật lạ cho tập học. Bộ kiểm tra vật lạ riêng có 24 ảnh. Cột `region` trong `du-lieu/nguon.csv` chỉ ghi khu vực khi có EXIF gốc. Ba ảnh DataCluster ở vùng Bengaluru, Hyderabad và Delhi NCR, một vùng cắt chai nhựa từ ảnh TACO ở Đông Nam nước Anh. Ảnh TACO này từng cung cấp các vùng cắt khác cho tập học. Các mẫu đến từ kho ảnh có sẵn. Dữ liệu còn thiếu ảnh từ khay triển khai và chưa đủ để so sánh độ chính xác giữa các vùng.
+So với 1.1, bổ sung 64 ảnh giấy, 26 lon, 7 bao bì và 58 vật lạ cho tập học. Bộ kiểm tra vật lạ riêng có 24 ảnh. Cột `region` trong `du-lieu/nguon.csv` chỉ ghi khu vực khi có EXIF gốc. Ba ảnh DataCluster ở vùng Bengaluru, Hyderabad và Delhi NCR, một vùng cắt chai nhựa từ ảnh TACO ở Đông Nam nước Anh. Ảnh TACO này từng cung cấp các vùng cắt khác cho tập học. Các mẫu đến từ kho ảnh có sẵn. Dữ liệu còn thiếu ảnh từ vùng chụp triển khai và chưa đủ để so sánh độ chính xác giữa các vùng.
 
 Đóng băng MobileNetV2, học hai lớp cuối bằng Teachable Machine với 100 nút ẩn, 28 epoch, batch 16, tốc độ học 0,001 và seed `nova-13`. Dùng đặc trưng MobileNetV2 và trọng số hai lớp cuối để đối chiếu từng ảnh tĩnh. [Bảng điểm 1.1 và 1.3](validation-1.3.csv) dùng nhãn đứng đầu. Có thể kiểm tra lại bằng `bin\phanloairac.exe --eval du-lieu/test-la --csv` sau khi xuất dự án. Các chỉ số dưới mục 7 là số liệu lịch sử của phiên bản 1.0 và 1.1.
 
@@ -37,7 +22,7 @@ So với 1.1, bổ sung 64 ảnh giấy, 26 lon, 7 bao bì và 58 vật lạ cho
 
 1. Dùng Chrome hoặc Edge trên laptop. Vào [Teachable Machine](https://teachablemachine.withgoogle.com/train).
 2. Chọn **Open an existing project → Open project from file** hoặc mục mở dự án từ máy trong menu ☰. Chọn **PhanLoaiRac.tm**. Năm lớp xuất hiện cùng **496 ảnh mẫu**.
-3. Bấm **Train Model** và giữ tab mở đến khi huấn luyện xong. Trong **Preview**, chọn **Webcam**, cho phép camera rồi lần lượt đưa từng món vào giữa hình. Cuối cùng đưa cả ba món ra ngoài để quan sát lớp khay trống.
+3. Bấm **Train Model** và giữ tab mở đến khi huấn luyện xong. Trong **Preview**, chọn **Webcam**, cho phép camera rồi lần lượt đưa từng món vào giữa hình. Cuối cùng đưa cả ba món ra ngoài để quan sát lớp nền trống.
 4. Khi mẫu ở lớp bị nhầm, thêm ảnh chính vật đó ở những góc khác nhau vào lớp tương ứng. Dành một món khác để kiểm tra sau khi huấn luyện lại.
 5. Để chuyển mô hình từ trình duyệt sang C++, làm bước xuất ở mục 6. Gói này đã có sẵn mô hình để chạy chương trình C++ ngay trong gói Windows hoặc sau khi tự biên dịch.
 
@@ -45,11 +30,11 @@ Có thể tạo lại toàn bộ dự án bằng **Image Project → Standard im
 
 | Nhãn trong dự án | Ảnh học | Kiểm tra cũ | Kiểm tra mới | Hành động |
 |---|---:|---:|---:|---|
-| `lon_nuoc_ngot` | 107 | 16 | 12 | Thùng 1, bên trái |
-| `giay` | 150 | 16 | 12 | Thùng 2, ở giữa |
-| `vo_bim_bim` | 137 | 12 | 16 | Thùng 3, bên phải |
-| `nen_trong` | 44 | 12 | 12 | Đợi khay trống trước lượt tiếp |
-| `vat_la` | 58 | 0 | 0 | Dừng chọn thùng, kiểm tra riêng 24 ảnh |
+| `lon_nuoc_ngot` | 107 | 16 | 12 | Đếm lon |
+| `giay` | 150 | 16 | 12 | Đếm giấy |
+| `vo_bim_bim` | 137 | 12 | 16 | Đếm vỏ |
+| `nen_trong` | 44 | 12 | 12 | Đợi nền trống trước lượt tiếp |
+| `vat_la` | 58 | 0 | 0 | Bỏ qua, kiểm tra riêng 24 ảnh |
 
 ![Giao diện C++ khi chạy mô phỏng với một ảnh vỏ bim bim từ bộ kiểm tra](giao-dien.png)
 
@@ -72,7 +57,7 @@ windows.cmd --demo --show
 windows.cmd
 ```
 
-Lệnh `build` biên dịch mã C++ thành `build\Release\phanloairac.exe` và chạy các kiểm thử. Lệnh thứ hai cho xem ba lượt phân loại từ ảnh có sẵn. Lệnh cuối mở webcam số 0, hiển thị điểm và đếm số chu kỳ mô phỏng. Hãy để khay trống cho tới khi thấy **Dat mot vat vao khay**, rồi đưa một món vào. Bấm **Q** hoặc **Esc** để thoát. Đóng tab Preview của Teachable Machine nếu tab đang giữ webcam.
+Lệnh build biên dịch và kiểm thử C++. Hai lệnh sau chạy demo và mở webcam. Đặt một vật giữa hình. Đổi vật rồi nhấn **Space** nếu máy khó nhận nền trống. Bấm **Q** hoặc **Esc** để thoát. Đóng tab Preview của Teachable Machine nếu tab đang giữ webcam.
 
 Nếu thư viện nằm trên ổ khác, đặt hai biến trong cùng cửa sổ lệnh trước khi chạy `windows.cmd`.
 
@@ -112,7 +97,7 @@ ctest --test-dir build --output-on-failure
 ./build/phanloairac
 ```
 
-Giữ thư mục `.venv` sau khi build vì chương trình liên kết với thư viện trong đó. Nếu đã có SDK OpenVINO bản C/C++, có thể trỏ `OpenVINO_DIR` tới thư mục chứa `OpenVINOConfig.cmake`. Để chỉ học phần quyết định và giao thức USB trên máy chưa có hai thư viện thị giác, dùng `cmake -S . -B build-core -DWITH_CAMERA=OFF`, kế đó `cmake --build build-core` và `ctest --test-dir build-core --output-on-failure`. Với generator Visual Studio, thêm `--config Release` khi build và `-C Release` khi chạy CTest.
+Giữ thư mục `.venv` sau khi build vì chương trình liên kết với thư viện trong đó. Nếu đã có SDK OpenVINO bản C/C++, có thể trỏ `OpenVINO_DIR` tới thư mục chứa `OpenVINOConfig.cmake`. Để chỉ học phần quyết định và nhật ký CSV trên máy chưa có hai thư viện thị giác, dùng `cmake -S . -B build-core -DWITH_CAMERA=OFF`, kế đó `cmake --build build-core` và `ctest --test-dir build-core --output-on-failure`. Với generator Visual Studio, thêm `--config Release` khi build và `-C Release` khi chạy CTest.
 
 ## 4. Ý tưởng và thuật toán
 
@@ -120,65 +105,33 @@ Một tờ giấy in nhiều màu và một vỏ bim bim có thể có cùng mà
 
 | Bước | Chương trình thực hiện |
 |---|---|
-| Đọc ảnh | OpenCV đọc từng khung từ webcam. Cạnh của hình vuông ở giữa bằng cạnh ngắn của khung. Đường viền xanh cho biết vùng mô hình nhìn thấy. |
+| Đọc ảnh | OpenCV đọc từng khung từ webcam. Cạnh của hình vuông ở giữa bằng cạnh ngắn của khung. Giao diện hiển thị vùng này. |
 | Chuẩn hóa | Thu hình vuông về 224 × 224, đổi BGR sang RGB, chuyển sang Float32 theo `pixel / 127.5 - 1`. |
-| Tính điểm | OpenVINO chạy mô hình TFLite trên CPU. Đầu vào có kích thước `[1,224,224,3]`, đầu ra softmax có kích thước `[1,5]`. Chương trình đọc tên lớp từ `labels.txt` rồi tra `bins.txt` để tìm thùng. |
-| Chờ khay trống | Khi mở chương trình và sau mỗi chu kỳ, cần **6 khung liên tiếp** có lớp cao nhất là `nen_trong`, điểm ít nhất **0,85**. |
-| Chọn một thùng | Khi đã sẵn sàng, cùng một nhãn vật phải đứng đầu **8 khung liên tiếp**, mỗi khung đạt ít nhất **0,85**. Đổi nhãn hoặc tụt điểm sẽ ngắt chuỗi. |
-| Gạt và xác nhận | Mô phỏng tăng bộ đếm trên màn hình. Khi nối Arduino, laptop chỉ phát một lệnh, chờ bo báo hoàn tất rồi mới đếm. Trong lúc servo chạy, các khung mới không tích lũy cho món kế tiếp. |
-
-Ví dụ, giữ nguyên một lon trong khung ba giây chỉ tạo một lệnh `SORT 1`. Đổi thẳng lon sang tờ giấy khi khay chưa trống sẽ không bắt đầu lượt mới. Điểm **0,90** là mức mô hình nghiêng về nhãn đó trên một khung. Độ chính xác cần đo riêng bằng nhiều ảnh có nhãn thật.
+| Tính điểm | OpenVINO chạy mô hình TFLite trên CPU. Đầu vào có kích thước `[1,224,224,3]`, đầu ra softmax có kích thước `[1,5]`. Chương trình đọc tên lớp từ `labels.txt` rồi tra `bins.txt` để tìm mã lớp. |
+| Bắt đầu lượt | Webcam sẵn sàng ngay khi mở. Sau mỗi lượt đã tính, cần **6 khung liên tiếp** có nhãn nền trống đạt **0,85**, hoặc nhấn **Space** để bắt đầu lượt mới. |
+| Ghi nhận | Một trong ba nhãn rác phải đứng đầu **8 khung liên tiếp**, mỗi khung đạt ít nhất **0,85**. Đổi nhãn hoặc tụt điểm sẽ ngắt chuỗi. Ảnh tĩnh chỉ xét một lần. |
 
 **Các lệnh dùng trong lớp** chạy từ thư mục gốc. Trong gói Windows có sẵn, thay `windows.cmd` bằng `Chay.cmd`. Trên Linux dùng `./build/phanloairac`.
 
 | Lệnh | Tác dụng |
 |---|---|
 | `windows.cmd --demo` | Chạy mô hình thật trên chuỗi ảnh tĩnh nền → lon → nền → giấy → nền → vỏ → nền. Mỗi ảnh giữ nguyên trong nhiều khung mô phỏng. |
-| `windows.cmd --demo --show` | Hiển thị chuỗi nói trên trên giao diện giống chế độ webcam. |
-| `windows.cmd --image du-lieu/test/giay/trashnet-paper98.jpg` | In năm điểm cho một ảnh. |
+| `windows.cmd --demo --show` | Hiển thị chuỗi nói trên giao diện giống chế độ webcam. |
+| `windows.cmd --image du-lieu/test/giay/trashnet-paper98.jpg` | In năm điểm cho một ảnh. Thêm `--show` để xem giao diện. |
 | `windows.cmd --eval du-lieu/test` | In bảng nhãn thật so với dự đoán, số ảnh vượt ngưỡng và số đúng trong nhóm vượt ngưỡng. |
 | `windows.cmd --eval du-lieu/test-moi --csv > ket-qua.csv` | Xuất từng ảnh với các cột `tep,nhan_that,du_doan,diem,dat_nguong,dung`. Hai cờ cuối dùng 1 hoặc 0. Điểm nằm từ 0 đến 1. Chọn tên tệp mới mỗi lần muốn giữ báo cáo cũ. Trong Excel, chọn Data → From Text/CSV, dấu phân cách là dấu phẩy. |
 | `windows.cmd --camera 1` | Thử camera USB hoặc camera thứ hai. |
-| `windows.cmd --threshold 0.90 --stable 10 --empty 6` | Yêu cầu nhiều bằng chứng hơn trước khi chọn thùng. Máy có thể bỏ qua nhiều vật hơn. |
-| `windows.cmd --camera 0 --port COM3` | Kích hoạt USB cho Arduino. Các chế độ ảnh và demo chặn tùy chọn `--port`. |
+| `windows.cmd --threshold 0.90 --stable 10 --empty 6` | Yêu cầu nhiều bằng chứng hơn trước khi ghi nhận. Máy có thể bỏ qua nhiều vật hơn. |
 
-## 5. Lắp và nạp bộ gạt
+## 5. Trình bày quy trình nhận diện
 
-**Phương án mẫu** dùng Arduino Uno R3 hoặc Nano classic ATmega328P, cáp USB có truyền dữ liệu, hai micro servo **loại quay góc**, nguồn DC ổn áp 5 V phù hợp với servo, một khay có cửa sập, một máng quay và ba hộp. Chọn nguồn đủ tổng dòng cực đại của cả hai servo theo thông số của mẫu đang dùng. Dùng vật khô, rỗng và nhẹ. [Hướng dẫn cấp nguồn servo của Arduino](https://docs.arduino.cc/learn/electronics/servo-motors/)
+Trong ví dụ AI Buddy, phần lập trình trực quan lấy dự đoán rồi chọn lời thoại theo nhãn. N.O.V.A. dùng C++ để đọc ảnh, chạy mô hình và hiển thị nhãn cùng điểm của cả năm lớp. Ứng dụng chạy độc lập trên máy tính. Dự án không bao gồm tệp khối lệnh của AI Buddy.
 
-| Từ | Đến |
-|---|---|
-| Webcam laptop | Nhìn từ trên hoặc chéo xuống **khay giữ vật trước cửa sập** |
-| Cáp USB laptop | Cổng USB Arduino, cấp nguồn bo và truyền lệnh |
-| D9 Arduino | Dây tín hiệu servo xoay máng |
-| D10 Arduino | Dây tín hiệu servo cửa sập |
-| Cực dương nguồn servo 5 V | Hai dây nguồn dương của servo |
-| Cực âm nguồn servo | Hai dây GND servo **và** một chân GND Arduino |
-
-Cấp dương cho servo từ nguồn riêng. Khi bo đã dùng USB, để cực dương nguồn servo tách khỏi chân 5V của bo. Nối và tháo dây khi đã ngắt nguồn. Kiểm tra màu dây theo tài liệu servo đang có.
-
-1. Đặt ba hộp hình quạt dưới miệng máng. Đầu trên của máng ở dưới cửa khay, đầu dưới quay sang từng hộp. Làm cửa và máng đủ rộng để cả chiếc lon đi qua. Khi bỏ tay ra, vật phải nằm yên trước camera cho tới lúc cửa mở.
-2. Trong Arduino IDE 2, cài **Arduino AVR Boards** qua Boards Manager và **Servo** qua Library Manager. Mở `firmware/BoGat/BoGat.ino`, chọn **Arduino Uno** hoặc **Arduino Nano** đúng bộ xử lý, chọn cổng và bấm **Upload**. Bản đã build dùng AVR Boards **1.8.6** và Servo **1.2.2**.
-3. Mở Serial Monitor ở 115200 baud, Newline. Thử khay rỗng và kiểm tra D2 theo hướng dẫn đầu trang.
-4. Hiệu chỉnh các hằng `ANGLE` (mặc định 40°, 90°, 140°), `CLOSED` (35°), `OPEN` (95°) theo cách lắp rồi nạp lại. Tắt nguồn trước khi chỉnh tay servo. Kiểm tra ba vị trí bằng vật nhẹ, giữ tay ngoài vùng chuyển động.
-5. **Đóng Serial Monitor**, sau đó chạy `windows.cmd --port COM3`. Trên Linux dùng ví dụ `./build/phanloairac --port /dev/ttyACM0`. Để khay trống trước món đầu tiên.
-
-Nếu dùng Arduino CLI, đây là cách tự biên dịch và nạp cho Uno. Thay `COM3` bằng cổng từ lệnh `board list`. Với Nano classic dùng `arduino:avr:nano:cpu=atmega328`, hoặc `cpu=atmega328old` nếu bo dùng bootloader cũ.
-
-```text
-arduino-cli core update-index
-arduino-cli core install arduino:avr@1.8.6
-arduino-cli lib install Servo@1.2.2
-arduino-cli board list
-arduino-cli compile --fqbn arduino:avr:uno --output-dir build-uno firmware/BoGat
-arduino-cli upload --fqbn arduino:avr:uno -p COM3 --input-dir build-uno firmware/BoGat
-```
-
-Giao thức USB serial dùng 115200, 8N1 và LF. Laptop chờ DONE tối đa 4 giây. Xem phần cảm biến đầu trang để thử hai chế độ.
+Thử **Demo**, sau đó đưa vật của bạn vào webcam. Giữ nguyên một món để giải thích cách tránh đếm trùng. Cuối cùng thử vật ngoài ba nhóm và đối chiếu dự đoán với nhãn thật. Nếu không có webcam, mở từng tệp qua **Chọn ảnh**.
 
 ## 6. Thay mô hình và dùng với công cụ
 
-**Huấn luyện bằng vật.** Cố định máy quay ở đúng vị trí sẽ dùng. Thu khoảng 50–100 ảnh cho mỗi lớp làm điểm bắt đầu. Dùng vài lon khác nhãn, giấy phẳng và giấy vò, cả mặt in và mặt bạc của vỏ bim bim. Với lớp nền, chụp khay thực tế ở các điều kiện sáng khác nhau. Tập cho cả ba loại trên cùng nền. Để riêng một số vật và quay ở một buổi khác để đánh giá.
+**Huấn luyện bằng vật.** Cố định máy quay ở đúng vị trí sẽ dùng. Thu khoảng 50–100 ảnh cho mỗi lớp làm điểm bắt đầu. Dùng vài lon khác nhãn, giấy phẳng và giấy vò, cả mặt in và mặt bạc của vỏ bim bim. Với lớp nền, chụp vùng chụp thực tế ở các điều kiện sáng khác nhau. Tập cho cả ba loại trên cùng nền. Để riêng một số vật và quay ở một buổi khác để đánh giá.
 
 Trong Teachable Machine chọn **Export Model → TensorFlow Lite → Floating point → Download my model**. Giải nén và đặt mô hình Float32 cùng danh sách nhãn vào một thư mục mới, ví dụ `model-lop`. Chương trình tìm tệp theo ba tên dưới đây. Nếu gói xuất đặt tên tệp TFLite khác, đổi tên tệp đó thành `model_unquant.tflite`. [Quy trình xuất mô hình của Google](https://codelabs.developers.google.com/tensorflowjs-coral-tflite-node)
 
@@ -186,7 +139,7 @@ Trong Teachable Machine chọn **Export Model → TensorFlow Lite → Floating p
 |---|---|
 | `model-lop/model_unquant.tflite` | Mô hình ảnh Standard RGB Float32 có năm đầu ra xác suất. |
 | `model-lop/labels.txt` | Dùng đúng tệp từ lần xuất mô hình đó. Chỉ số 0–4 là vị trí trong đầu ra. |
-| `model-lop/bins.txt` | Sao chép từ `model/bins.txt` rồi sửa. Mỗi dòng là mã hành động, một khoảng trắng, tên lớp đúng như tệp nhãn. Mã 0 dành cho nền. |
+| `model-lop/bins.txt` | Sao chép từ `model/bins.txt` rồi sửa. Mỗi dòng là mã lớp, một khoảng trắng, tên lớp đúng như tệp nhãn. Mã 0 dành cho nền. |
 
 Ví dụ nhóm khác làm chai nhựa, hộp giấy và vỏ sữa chua có thể dùng bảng sau. Tên lớp viết không dấu, nối bằng gạch dưới để hiển thị rõ trên cửa sổ OpenCV.
 
@@ -198,9 +151,7 @@ Ví dụ nhóm khác làm chai nhựa, hộp giấy và vỏ sữa chua có th�
 4 vat_la
 ```
 
-Chạy `windows.cmd --model model-lop` để thử webcam. Khi ba nhãn vào đúng thùng mô phỏng, thêm `--port COM3`. Bảng ghép dựa trên tên, nên thứ tự các lớp ở trang huấn luyện có thể đổi. Gói `model/tfjs/` còn chứa bản TensorFlow.js của mô hình mẫu, gồm sơ đồ mạng, trọng số và metadata.
-
-**Với AI Buddy của Viettel.** Viettel mô tả **Sense Learner** là phần mềm tạo mô hình học máy, **Block Studio** là phần mềm lập trình kéo thả trong hệ sinh thái giáo dục. Khi chuẩn bị buổi quay, kiểm tra tài khoản trường đang mở công cụ nào. Nếu Sense Learner xuất đúng TFLite Float32, kiểm tra kích thước, chuẩn hóa đầu vào và thứ tự nhãn trước khi thay vào chương trình. Nếu công cụ của trường cho gửi và đọc serial, có thể giữ firmware và dùng giao thức ở mục 5 với cùng quy tắc chờ khay trống. Khả năng xuất tệp và điều khiển USB của phiên bản trường đang dùng cần được xác nhận trên tài khoản đó. [Mô tả của Viettel Solutions](https://solutions.viettel.vn/vi/tu-giai-phap-giao-duc-den-he-sinh-thai-hoc-ai-buoc-di-moi-cua-viettel-solutions)
+Chạy `windows.cmd --model model-lop` để thử webcam. Bảng ghép dựa trên tên, nên thứ tự các lớp ở trang huấn luyện có thể đổi. Gói `model/tfjs/` còn chứa bản TensorFlow.js của mô hình mẫu, gồm sơ đồ mạng, trọng số và metadata.
 
 ## 7. Kết quả lịch sử 1.0 và 1.1
 
@@ -221,39 +172,26 @@ Mỗi ô ghi **số ảnh đúng / tổng số ảnh** khi chọn nhãn có đi�
 | Ảnh đạt ngưỡng / tổng | 46/56 | 43/56 | 42/52 | 47/52 |
 | Ảnh đúng / số đạt ngưỡng | 43/46 | 40/43 | 35/42 | 44/47 |
 
-Ví dụ, bản 1.1 chọn đúng nhãn cho cả 12 ảnh vỏ bim bim trong bộ cũ, nhưng chỉ **8/12** ảnh cho điểm vỏ từ 0,85 trở lên. Với 16 ảnh bao bì mới, bản 1.0 có **3** ảnh vừa đúng vừa đạt ngưỡng, bản 1.1 có **10**. Bộ lọc webcam còn đòi hỏi nhiều khung liên tiếp và một lượt khay trống. [Điểm, nhãn, kết quả hai bản và SHA-256 của từng ảnh](so-sanh.csv)
+Ví dụ, bản 1.1 chọn đúng nhãn cho cả 12 ảnh vỏ bim bim trong bộ cũ, nhưng chỉ **8/12** ảnh cho điểm vỏ từ 0,85 trở lên. Với 16 ảnh bao bì mới, bản 1.0 có **3** ảnh vừa đúng vừa đạt ngưỡng, bản 1.1 có **10**. Bộ lọc webcam còn đòi hỏi nhiều khung liên tiếp và một lượt nền trống. [Điểm, nhãn, kết quả hai bản và SHA-256 của từng ảnh](so-sanh.csv)
 
-Trong 52 ảnh mới, ảnh lon, giấy và nền được lấy từ các ảnh gốc TrashNet khác với những ảnh đã dùng. Các góc chụp trong một bộ sưu tập có thể giống nhau. 16 ảnh vỏ lấy từ Open Food Facts, mỗi ảnh thuộc một mã sản phẩm khác nhau. Nhiều ảnh chụp mặt trước của gói còn nguyên dáng. Bài thử tại lớp cần có thêm bao rỗng, vật bị vò, mặt bạc và khay thật. Bản mới chọn giấy sai **4/16** lần trên bộ cũ, gồm hai lần thành lon và hai lần thành vỏ. Khi chuẩn bị quay, nên thử cả giấy màu và giấy vò.
+Trong 52 ảnh mới, ảnh lon, giấy và nền được lấy từ các ảnh gốc TrashNet khác với những ảnh đã dùng. Các góc chụp trong một bộ sưu tập có thể giống nhau. 16 ảnh vỏ lấy từ Open Food Facts, mỗi ảnh thuộc một mã sản phẩm khác nhau. Nhiều ảnh chụp mặt trước của gói còn nguyên dáng. Bài thử tại lớp cần có thêm bao rỗng, vật bị vò, mặt bạc và vùng chụp thật. Bản mới chọn giấy sai **4/16** lần trên bộ cũ, gồm hai lần thành lon và hai lần thành vỏ. Khi chuẩn bị quay, nên thử cả giấy màu và giấy vò.
 
-Khi chạy `--image du-lieu/test/giay/trashnet-paper98.jpg`, bản 1.1 chọn đúng `giay` nhưng chỉ cho điểm khoảng **0,769**. Màn hình báo `Chua chac`. Có thể dùng chính ảnh này để giải thích vì sao chương trình chờ trước khi gạt.
-
-### Phạm vi đã kiểm tra
-
-Chương trình C++ chạy trên Linux x86_64 với GCC 14.2, CMake 3.31.6, OpenCV 4.10.0 và OpenVINO 2025.4.0. Bốn kiểm thử gồm bộ lọc khung và nhãn, serial qua cặp cổng ảo, chuỗi ba lượt mô phỏng và CSV cho đủ 52 ảnh. Bản demo có cửa sổ cũng chạy đủ ba lượt trong môi trường hiển thị ngoài màn hình. Hai định dạng mô hình TFLite và TensorFlow.js cho chênh lệch điểm lớn nhất dưới **0,000001** trên bốn ảnh đối chiếu, một ảnh mỗi lớp. Firmware đã biên dịch cho **Uno R3** và **Nano classic ATmega328P**.
-
-Tệp `.exe` x64 đã được biên dịch chéo bằng Clang 19 và Windows SDK. Các thư viện đi kèm đã được kiểm tra ở mức tệp thực thi và bảng hàm liên kết. Môi trường kiểm tra không chạy được phiên Windows để xác nhận webcam, cổng COM hoặc cửa sổ trên Windows 11. Cơ khí, độ chính xác trên vật của lớp và tài khoản AI Buddy của trường vẫn cần thử trên thiết bị thực tế.
+Khi chạy `--image du-lieu/test/giay/trashnet-paper98.jpg`, bản 1.1 chọn đúng `giay` nhưng chỉ cho điểm khoảng **0,769**. Màn hình báo `Chua chac`. Có thể dùng chính ảnh này để giải thích vì sao chương trình chờ trước khi ghi nhận.
 
 | Tình huống tại lớp | Giới hạn và cách kiểm tra |
 |---|---|
-| Hai vật xuất hiện cùng lúc, vật ngoài ba loại | Mô hình cho một nhãn cho cả khung. Nó có thể rất tự tin với vật lạ. Cho từng món vào khay và thử cả tay, bút hoặc chai ngoài tập học để quan sát lúc nào máy chọn nhầm. |
-| Mặt bạc vỏ bim bim hoặc giấy in nhiều màu | Trong bộ mới, 6/16 ảnh bao bì bị gán nhãn khác. Thu thêm cả mặt trước, mặt sau, dạng phẳng và vò, với nhiều nhãn hàng trên cùng khay. |
-| Ánh sáng đổi, khay tối, vật quá nhỏ hoặc bị bàn tay che | Chỉnh lại góc máy để vật nằm trong ô vuông. Thêm ảnh nền khay thật và ảnh các vật ở khoảng cách sẽ dùng. |
+| Hai vật xuất hiện cùng lúc, vật ngoài ba loại | Mô hình cho một nhãn cho cả khung. Nó có thể rất tự tin với vật lạ. Cho từng món vào vùng chụp và thử cả tay, bút hoặc chai ngoài tập học để quan sát lúc nào máy chọn nhầm. |
+| Mặt bạc vỏ bim bim hoặc giấy in nhiều màu | Trong bộ mới, 6/16 ảnh bao bì bị gán nhãn khác. Thu thêm cả mặt trước, mặt sau, dạng phẳng và vò, với nhiều nhãn hàng trên cùng vùng chụp. |
+| Ánh sáng đổi, vùng chụp tối, vật quá nhỏ hoặc bị bàn tay che | Chỉnh lại góc máy để vật nằm trong ô vuông. Thêm ảnh nền vùng chụp thật và ảnh các vật ở khoảng cách sẽ dùng. |
 | Máy cũ, tốc độ webcam thấp | Tám khung có thể mất nhiều thời gian hơn. Xem bộ đếm trên màn hình khi giữ vật yên. |
-| Servo đến sai vị trí hoặc vật kẹt | `DONE` xác nhận firmware chạy xong chu kỳ theo thời gian. Mẫu chưa có cảm biến xác nhận vật thực sự rơi. Quan sát thùng, chỉnh góc và độ rộng cửa. |
-
-**Trước khi quay**, thử trên cùng laptop và khay sẽ dùng. Một bài kiểm tra ngắn gồm 10 lượt mới cho mỗi vật và 10 lượt khay trống. Ghi riêng *đúng thùng*, *nhầm thùng*, *chưa nhận* và *lệnh gạt khi khay trống*. Nhờ vậy cô có thể nói rõ chương trình nhận diện đúng bao nhiêu lần và cơ cấu thả hoạt động ra sao.
 
 ## 8. Quyền truy cập, dữ liệu và giấy phép
 
 | Thành phần | Quyền cần dùng | Dữ liệu đi đâu? |
 |---|---|---|
-| C++ với webcam | Quyền **Camera** cho ứng dụng desktop. Trên Windows 11 bật **Settings → Privacy & security → Camera → Camera access** và **Let desktop apps access your camera**. | Chương trình xử lý khung trong RAM trên laptop. Mã ứng dụng không ghi ảnh, thu âm, tải ảnh lên mạng hay yêu cầu tài khoản. [Microsoft](https://support.microsoft.com/en-us/windows/privacy/manage-app-permissions-for-a-camera-in-windows) |
+| C++ với webcam | Quyền **Camera** cho ứng dụng desktop. Trên Windows 11 bật **Settings → Privacy & security → Camera → Camera access** và **Let desktop apps access your camera**. | Chế độ nhận diện xử lý khung trong RAM trên laptop. Chế độ này không ghi ảnh, thu âm, tải ảnh lên mạng hay yêu cầu tài khoản. [Microsoft](https://support.microsoft.com/en-us/windows/privacy/manage-app-permissions-for-a-camera-in-windows) |
 | C++ với ảnh hoặc demo | Quyền đọc tệp mô hình, nhãn và ảnh. | Có thể chạy ngoại tuyến sau khi cài phụ thuộc. `--csv` xuất kết quả ra màn hình, dấu `>` ghi bảng vào tệp do người dùng chọn. |
-| Bộ gạt | Quyền mở đúng cổng COM hoặc thiết bị `/dev/tty*`. | Dây USB chỉ truyền lệnh chữ và phản hồi. Cổng chỉ được mở khi truyền `--port`. |
-| Thu ảnh và huấn luyện trên web | Trình duyệt cần quyền camera khi chọn Webcam, hoặc quyền đọc các ảnh bạn chọn Upload. Mạng dùng để mở dịch vụ và thực hiện các bước xuất trực tuyến. | Tệp `.tm` **chứa ảnh mẫu**. Khi chia sẻ dự án của lớp, dùng ảnh vật và khay mà nhóm có quyền chia sẻ. Các tùy chọn lưu Drive hoặc xuất bản qua liên kết có thể tạo bản trực tuyến. |
-| Cài đặt và nạp bo | Có thể cần quyền quản trị để cài trình biên dịch hoặc driver. Nạp firmware ghi đè chương trình đang có trên Arduino. | Ứng dụng C++ chạy bằng tài khoản người dùng thông thường có quyền đọc camera và cổng đã chọn. |
-
-Trên Linux, kiểm tra `ls -l /dev/ttyACM0` hoặc `/dev/ttyUSB0`. Nếu thiết bị thuộc nhóm `dialout` mà tài khoản chưa có quyền, quản trị viên có thể chạy `sudo usermod -aG dialout "$USER"` rồi đăng xuất và đăng nhập lại. Kiểm tra nhóm được hệ thống cấp cho `/dev/video0` theo cách tương tự.
+| Thu ảnh và huấn luyện trên web | Trình duyệt cần quyền camera khi chọn Webcam, hoặc quyền đọc các ảnh bạn chọn Upload. Mạng dùng để mở dịch vụ và thực hiện các bước xuất trực tuyến. | Tệp `.tm` **chứa ảnh mẫu**. Khi chia sẻ dự án của lớp, dùng ảnh vật và vùng chụp mà nhóm có quyền chia sẻ. Các tùy chọn lưu Drive hoặc xuất bản qua liên kết có thể tạo bản trực tuyến. |
 
 ## 9. Khi gặp lỗi
 
@@ -263,9 +201,8 @@ Trên Linux, kiểm tra `ls -l /dev/ttyACM0` hoặc `/dev/ttyUSB0`. Nếu thiế
 | `OpenCVConfig.cmake` hoặc `OpenVINOConfig.cmake` không tìm thấy | Mở File Explorer tìm tệp. So sánh với cột đường dẫn ở mục 2, đặt lại hai biến `RAC_...`. Nếu từng đổi compiler, cấu hình lại trong thư mục build mới. Các gói Windows trong hướng dẫn dùng MSVC x64. |
 | Thiếu DLL OpenCV hoặc plugin CPU/TFLite | Với gói chạy sẵn, giải nén cả thư mục và mở `Chay.cmd`. Với bản tự build, giữ nguyên cấu trúc SDK và chạy qua `windows.cmd`. Script gọi `setupvars.bat` rồi thêm thư mục DLL của OpenCV vào PATH của phiên hiện tại. |
 | Camera đen, lỗi mở thiết bị | Đóng Meet, ứng dụng Camera và Preview trên trình duyệt. Kiểm tra quyền camera rồi thử `--camera 0`, `--camera 1`. |
-| Thông báo sai số lớp hoặc kiểu dữ liệu | Xuất lại **Standard image model / TensorFlow Lite / Floating point** có đủ năm lớp cho bản 1.3 và lấy đúng tệp nhãn đi kèm. Kiểm tra tên giữa `labels.txt` và `bins.txt`. |
-| Chương trình cứ chờ khay trống | Xem điểm `nen_trong` trên khay thực. Nếu thấp, bổ sung ảnh chính khay đó dưới ánh sáng đang dùng, huấn luyện và xuất lại. |
-| Không thấy cổng, hết hạn chờ `READY` hoặc `DONE` | Dùng cáp truyền dữ liệu, kiểm tra cổng trong Arduino IDE, đóng Serial Monitor và kiểm tra firmware, nguồn servo, GND chung. Kiểm tra khay trước khi khởi động lại. |
+| Thông báo sai số lớp hoặc kiểu dữ liệu | Xuất lại **Standard image model / TensorFlow Lite / Floating point** có đủ năm lớp cho bản 1.5 và lấy đúng tệp nhãn đi kèm. Kiểm tra tên giữa `labels.txt` và `bins.txt`. |
+| Bộ đếm đứng yên | Xem điểm dự đoán, đưa vật ra khỏi hình rồi thử lại. Nếu nền khó nhận, đổi vật và nhấn **Space**. |
 
 ## 10. Bản đồ mã nguồn và dữ liệu
 
@@ -274,15 +211,14 @@ Trên Linux, kiểm tra `ls -l /dev/ttyACM0` hoặc `/dev/ttyUSB0`. Nếu thiế
 | `src/main.cpp` | Đọc tùy chọn, chạy webcam/ảnh/demo, đánh giá mô hình và điều phối chu kỳ. |
 | `src/vision.cpp`, `src/vision.hpp` | Cắt ảnh, chuẩn hóa RGB, hiển thị điểm và trạng thái. |
 | `engine/model.cpp`, `engine/model.hpp` | Đọc, kiểm tra và chạy TFLite bằng OpenVINO C++. |
-| `src/sorter.cpp`, `src/sorter.hpp` | Kiểm tra nhãn, chọn thùng và đếm khung liên tiếp. |
-| `src/serial.cpp`, `src/serial.hpp` | USB serial trên Windows và Linux, bắt tay và xác nhận đúng thùng. |
-| `firmware/BoGat/BoGat.ino` | C++ cho Arduino, nhận lệnh và điều khiển hai servo theo thời gian. |
+| `src/sorter.cpp`, `src/sorter.hpp` | Kiểm tra nhãn, ghi nhận và đếm khung liên tiếp. |
+| `src/journal.cpp`, `src/journal.hpp` | Đếm lượt và ghi nhật ký CSV. |
 | `CMakeLists.txt`, `engine/CMakeLists.txt`, `windows.cmd` | Cấu hình, tự biên dịch và chạy. |
-| `tests/` | Kiểm thử C++ cho quy tắc quyết định và giao thức nối tiếp. |
+| `tests/` | Kiểm thử C++ cho quy tắc quyết định và nhật ký CSV. |
 | `PhanLoaiRac.tm`, `du-lieu/train/`, `du-lieu/test/`, `du-lieu/test-moi/` | Dự án huấn luyện, toàn bộ ảnh đã chuẩn bị và ảnh kiểm tra riêng. |
 | `windows/` | Menu chạy, hướng dẫn nhanh, cấu hình build OpenCV và mã đóng gói bản Windows. |
 | `docs/so-sanh.csv` | Kết quả và dấu vân tay SHA-256 cho 108 ảnh khi chạy từng phiên bản. |
-| `model/` | Bản TFLite có trọng số đã học, bản TensorFlow.js tương ứng, nhãn, gán thùng và danh sách ảnh demo. |
+| `model/` | Bản TFLite có trọng số đã học, bản TensorFlow.js tương ứng, nhãn, mã lớp và danh sách ảnh demo. |
 | `du-lieu/nguon.csv`, `NOTICE.md`, `licenses/` | Nguồn từng ảnh, phép biến đổi, nguồn trọng số và các giấy phép. |
 
 ### Cách huấn luyện bản 1.1

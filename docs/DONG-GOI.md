@@ -1,6 +1,6 @@
 # Tạo và kiểm tra NOVA.exe
 
-Chỉ cần chạy thử? Tải [NOVA.exe cho Windows x64](https://github.com/Carl3268/project-nova/releases/download/v1.4.0/NOVA.exe) và mở **Demo 3 thùng**. Phần dưới dành cho người muốn tạo lại ứng dụng hoặc kiểm tra cách phát hành.
+Chỉ cần chạy thử? Tải [NOVA.exe cho Windows x64](https://github.com/Carl3268/project-nova/releases/download/v1.5.0/NOVA.exe) và mở **Demo**. Phần dưới dành cho người muốn tạo lại ứng dụng hoặc kiểm tra cách phát hành.
 
 ## Biên dịch từ mã nguồn
 
@@ -20,7 +20,7 @@ py -3.12 windows/build.py --opencv C:\AI\opencv --openvino C:\AI\ov-goi
 
 ## Kiểm tra một bản đã tải
 
-Chạy trong thư mục chứa hai tệp bằng PowerShell. Lệnh tự kiểm tra không mở camera, không yêu cầu Arduino và không chạy trình cài đặt.
+Chạy trong thư mục chứa hai tệp bằng PowerShell. Lệnh tự kiểm tra không mở camera, không chạy trình cài đặt.
 
 ```powershell
 $expected = ((Get-Content .\NOVA.exe.sha256 -Raw).Trim() -split '\s+')[0]
@@ -36,8 +36,7 @@ SHA-256 đối chiếu nội dung với đúng bản phát hành, không thay th
 1. [build.py](../windows/build.py) biên dịch C++17 với CMake, chạy kiểm thử và gọi [dong-goi.cmake](../windows/dong-goi.cmake) để tạo thư mục chạy chứa OpenCV, OpenVINO, oneTBB, thông báo giấy phép và ba bộ ảnh đánh giá.
 2. [pack.py](../windows/launcher/pack.py) nén zlib riêng từng tệp vào `payload.bin` và tạo bảng vị trí `files.inc`. Ảnh lấy theo `du-lieu/nguon.csv`. Bộ đóng gói bỏ qua ảnh thu tại nhà, nhật ký và các phần cài đặt cũ. Nếu thêm mã mới, kiểm tra danh sách ở hàm `collect`.
 3. [CMake của trình mở](../windows/launcher/CMakeLists.txt) biên dịch [app.cpp](../windows/launcher/app.cpp), giao diện [app.rc](../windows/launcher/app.rc), manifest và phần giải nén của zlib đi cùng OpenCV. Khi sử dụng, trình mở chỉ bung các tệp chạy vào thư mục tạm riêng cho từng phiên. **Xuất dự án cho VS Code** mới giải nén toàn bộ và từ chối ghi đè thư mục đã tồn tại.
-4. [verify.py](../windows/launcher/verify.py) đọc tài nguyên PE, kiểm tra manifest, nút tiếng Việt và đối chiếu từng tệp đã giải nén với nguồn. Sau đó `NOVA.exe --self-test` chạy demo từ chính gói và kiểm tra ba dòng mô phỏng.
-5. Nếu sửa firmware, biên dịch lại cho Uno theo [hướng dẫn](HUONG-DAN.md), thay `windows/template/build-uno/BoGat.ino.hex` trước khi đóng gói. Bản 1.4 giữ nguyên firmware 1.3.
+4. [verify.py](../windows/launcher/verify.py) đọc tài nguyên PE, kiểm tra manifest, nút tiếng Việt và đối chiếu từng tệp đã giải nén với nguồn. Sau đó `NOVA.exe --self-test` chạy demo từ chính gói và kiểm tra ba lượt nhận diện.
 
 ## Phát hành trên GitHub
 

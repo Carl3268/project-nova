@@ -4,6 +4,7 @@
 #define NOMINMAX
 #include <windows.h>
 #include <commctrl.h>
+#include <commdlg.h>
 #include <shlobj.h>
 #include <filesystem>
 #include <fstream>
@@ -25,8 +26,8 @@ constexpr Entry files[] = {
 #include "files.inc"
 };
 
-enum { Demo=101, Camera, Evaluate, Hardware, Export, Capture, Logs, Title=110, Subtitle, Status, Output,
-       CameraID=120, Port, AutoLog };
+enum { Demo=101, Camera, Evaluate, Photo, Export, Capture, Logs, Title=110, Subtitle, Status, Output,
+       CameraID=120, AutoLog=122 };
 HWND window;
 HFONT titleFont;
 HANDLE process;
@@ -111,7 +112,7 @@ void exportProject() {
     }
     setText(Status,L"Đã xuất dự án");
     setText(Output,L"Mở thư mục này trong VS Code rồi chọn Terminal > Run Task > NOVA · Demo.\r\n\r\n"+
-        target.wstring()+L"\r\n\r\nXem NOVA.txt để chạy mô phỏng Uno bằng Wokwi.");
+        target.wstring()+L"\r\n\r\nXem NOVA.txt để thử ảnh, webcam hoặc huấn luyện lại.");
     ShellExecuteW(window,L"open",target.c_str(),nullptr,nullptr,SW_SHOWNORMAL);
 }
 bool runtimeReady() {
@@ -132,7 +133,6 @@ void busy(bool state) {
     for (int id=Demo;id<=Logs;++id) EnableWindow(GetDlgItem(window,id),!state);
     EnableWindow(GetDlgItem(window,AutoLog),!state);
     EnableWindow(GetDlgItem(window,CameraID),!state);
-    EnableWindow(GetDlgItem(window,Port),!state);
     EnableWindow(GetDlgItem(window,IDCANCEL),!state);
     if (state) SetTimer(window,1,200,nullptr);
     else KillTimer(window,1);
@@ -265,13 +265,30 @@ void start(int id) {
     secondSet=thirdSet=id==Evaluate;
     report.clear();
     if (id==Demo) {
-        setText(Output,L"Ảnh mẫu lần lượt đi qua ba thùng mô phỏng. Cửa sổ ảnh tự đóng sau khi chạy xong.");
+        setText(Output,L"Ứng dụng sẽ nhận diện lần lượt lon, giấy và vỏ bim bim. Cửa sổ ảnh tự đóng sau khi chạy xong.");
         return launch(L"--demo --show"+logging);
     }
     if (id==Evaluate) {
         report=L"Bộ 56 ảnh\r\n";
         setText(Output,L"Đang đánh giá trên ba bộ ảnh đã gắn nhãn.");
         return launch(L"--eval du-lieu/test");
+    }
+    if (id==Photo) {
+        std::vector<wchar_t> filename(32768);
+        OPENFILENAMEW pick{};
+        pick.lStructSize=sizeof(pick);
+        pick.hwndOwner=window;
+        pick.lpstrTitle=L"Chọn ảnh có một vật ở giữa";
+        pick.lpstrFilter=L"Ảnh JPG, PNG, BMP\0*.jpg;*.jpeg;*.png;*.bmp\0\0";
+        pick.lpstrFile=filename.data();
+        pick.nMaxFile=static_cast<DWORD>(filename.size());
+        pick.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;
+        if (!GetOpenFileNameW(&pick)) {
+            if (CommDlgExtendedError()) note(L"Không mở được hộp chọn ảnh.");
+            return;
+        }
+        setText(Output,L"Ảnh được xử lý trên máy. Nhấn Q hoặc Esc để quay lại.");
+        return launch(wstring(L"--image \"")+filename.data()+L"\" --show"+logging);
     }
     BOOL valid=FALSE;
     UINT index=GetDlgItemInt(window,CameraID,&valid,FALSE);
@@ -285,18 +302,7 @@ void start(int id) {
         return launch(L"--collect NOVA-mau "+std::to_wstring(index),pictures);
     }
     wstring args=L"--camera "+std::to_wstring(index);
-    if (id==Hardware) {
-        wchar_t input[16]{};
-        GetDlgItemTextW(window,Port,input,16);
-        wstring port(input);
-        if (port.size()<4 || port.size()>7 || port.substr(0,3)!=L"COM" ||
-            port[3]==L'0' || port.find_first_not_of(L"0123456789",3)!=wstring::npos)
-            return note(L"Nhập cổng Arduino, ví dụ COM3.");
-        wstring question=L"Gửi lệnh điều khiển servo thật qua "+port+L"? Hãy để khay trống và đóng Serial Monitor.";
-        if (MessageBoxW(window,question.c_str(),L"Arduino",MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION)!=IDYES) return;
-        args+=L" --port "+port;
-    }
-    setText(Output,L"Để khay trống cho tới khi máy sẵn sàng. Đưa một vật vào giữa khung, rút tay ra và giữ vật yên. Để khay trống trước lượt tiếp theo.");
+    setText(Output,L"Đưa một vật vào giữa khung. Khi đã ghi nhận, lấy vật ra hoặc nhấn Space để bắt đầu lượt tiếp theo.");
     launch(args+logging);
 }
 INT_PTR CALLBACK handler(HWND hwnd,UINT msg,WPARAM wp,LPARAM) {
@@ -308,11 +314,9 @@ INT_PTR CALLBACK handler(HWND hwnd,UINT msg,WPARAM wp,LPARAM) {
                 DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Segoe UI");
             SendDlgItemMessageW(hwnd,Title,WM_SETFONT,reinterpret_cast<WPARAM>(titleFont),TRUE);
             SendDlgItemMessageW(hwnd,CameraID,EM_SETLIMITTEXT,2,0);
-            SendDlgItemMessageW(hwnd,Port,EM_SETLIMITTEXT,7,0);
             setText(CameraID,L"0");
-            setText(Port,L"COM3");
             CheckDlgButton(hwnd,AutoLog,BST_CHECKED);
-            setText(Output,L"Chọn Demo 3 thùng để thử bằng ảnh mẫu.\r\n\r\nMở webcam dùng camera đã chọn và mô phỏng phân loại. Chỉ chế độ Chạy với Arduino điều khiển servo qua cổng COM.\r\n\r\nBấm Mở nhật ký để xem kết quả mỗi phiên trong Documents\\NOVA\\Nhat-ky. CSV không lưu ảnh.");
+            setText(Output,L"Chọn Demo để xem ví dụ, hoặc Chọn ảnh để thử một ảnh có sẵn.\r\n\r\nVới webcam, đặt một vật ở giữa hình. Thử camera 1 nếu muốn đổi từ webcam laptop sang webcam USB.\r\n\r\nNhấn Q hoặc Esc để quay lại. Mở nhật ký để xem CSV.");
             return TRUE;
         }
         case WM_COMMAND: {
@@ -336,7 +340,7 @@ INT_PTR CALLBACK handler(HWND hwnd,UINT msg,WPARAM wp,LPARAM) {
     }
     return FALSE;
 }
-// Exercise the exact embedded runtime on a clean machine. No webcam, COM or installer.
+// Exercise the exact embedded runtime on a clean machine. No webcam or installer.
 int selfTest() {
     fs::path dir;
     int result=1;
@@ -361,7 +365,7 @@ int selfTest() {
                 int rows=0;
                 std::string line;
                 while (std::getline(csv,line))
-                    if (line.find(",mo_phong,")!=std::string::npos) ++rows;
+                    if (line.find(",da_nhan_dien,")!=std::string::npos) ++rows;
                 if (rows==3) result=0;
             }
         }
