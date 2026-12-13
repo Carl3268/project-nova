@@ -90,3 +90,7 @@ Vỏ bim bim khó nhận diện nhất trên bộ mới. Khi thử ở lớp, n�
 | [windows/](windows/) · [docs/](docs/) | Bản Windows, công cụ đóng gói, hướng dẫn và số liệu |
 
 Mã nguồn và firmware của dự án dùng [giấy phép MIT](LICENSE). Xem [NOTICE.md](NOTICE.md), [licenses/](licenses/) và [nguồn ảnh](du-lieu/nguon.csv) khi phân phối lại mô hình, dữ liệu và thư viện.
+
+## Contributors
+
+- **Codex (OpenAI)** — Hỗ trợ đóng gói bản Windows, chuẩn bị cấu hình mô phỏng Wokwi và biên tập tài liệu dự án.
