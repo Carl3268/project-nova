@@ -93,4 +93,4 @@ Mã nguồn và firmware của dự án dùng [giấy phép MIT](LICENSE). Xem [
 
 ## Contributors
 
-- **Codex (OpenAI)** — Hỗ trợ đóng gói bản Windows, chuẩn bị cấu hình mô phỏng Wokwi và biên tập tài liệu dự án.
+- **Codex (OpenAI)**
