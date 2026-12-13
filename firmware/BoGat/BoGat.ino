@@ -10,8 +10,27 @@ const byte CLOSED = 35;
 const byte OPEN = 95;
 const unsigned long AIM_MS = 550, DROP_MS = 650, CLOSE_MS = 450;
 
+// Active-low break-beam output. Ground D4 at boot only for the legacy timed mode.
+const byte BEAM_PIN = 2;
+const byte BYPASS_PIN = 4;
+const unsigned long FILTER_MS = 6;
+const unsigned long CONFIRM_MS = 1200;
+bool requireBeam, rawBlocked, blocked, interrupted, passed;
+unsigned long changedAt;
+
+enum Phase { BOOTING, IDLE, AIMING, RELEASING, CLOSING, FAULT };
+
+void sampleBeam() {
+    bool sample = digitalRead(BEAM_PIN) == LOW;
+    if (sample != rawBlocked) {
+        rawBlocked = sample;
+        changedAt = millis();
+    }
+    if (millis() - changedAt >= FILTER_MS)
+        blocked = rawBlocked;
+}
+
 Servo chute, gate;
-enum Phase { BOOTING, IDLE, AIMING, RELEASING, CLOSING };
 Phase phase = BOOTING;
 unsigned long since = 0;
 byte activeBin = 0;
@@ -26,6 +45,10 @@ void go(Phase next) {
 
 void setup() {
     Serial.begin(115200);
+    pinMode(BEAM_PIN, INPUT_PULLUP);
+    pinMode(BYPASS_PIN, INPUT_PULLUP);
+    requireBeam = digitalRead(BYPASS_PIN) == HIGH;
+    sampleBeam();
     gate.write(CLOSED);
     chute.write(ANGLE[1]);
     gate.attach(GATE_PIN);
@@ -37,7 +60,9 @@ void setup() {
 void handleLine() {
     if (!strcmp(input, "HELLO")) {
         if (phase == IDLE)
-            Serial.println(F("RAC1 READY"));
+            Serial.println(requireBeam ? F("RAC1 SENSOR") : F("RAC1 READY"));
+        else if (phase == FAULT)
+            Serial.println(F("ERR RESET"));
         else
             Serial.println(F("BUSY"));
         return;
@@ -50,13 +75,19 @@ void handleLine() {
         Serial.println(F("BUSY"));
         return;
     }
+    if (requireBeam && (blocked || rawBlocked)) {
+        Serial.println(F("ERR BLOCKED"));
+        return;
+    }
     activeBin = input[5] - '0';
     chute.write(ANGLE[activeBin - 1]);
     go(AIMING);
 }
 
 void loop() {
-    while (Serial.available()) {
+    sampleBeam();
+    // Limit input processing so sensor sampling and servo timing keep running.
+    for (byte n = 0; n < 16 && Serial.available(); ++n) {
         char c = Serial.read();
         if (c == '\n') {
             if (overflow)
@@ -74,16 +105,35 @@ void loop() {
                 overflow = true;
         }
     }
+    if (phase == RELEASING || phase == CLOSING) {
+        if (blocked)
+            interrupted = true;
+        else if (interrupted && !rawBlocked)
+            passed = true;
+    }
     unsigned long elapsed = millis() - since;
     if (phase == BOOTING && elapsed >= 700)
         go(IDLE);
     else if (phase == AIMING && elapsed >= AIM_MS) {
+        if (requireBeam && (blocked || rawBlocked)) {
+            Serial.println(F("ERR BLOCKED"));
+            go(FAULT);
+            return;
+        }
+        interrupted = passed = false;
         gate.write(OPEN);
         go(RELEASING);
     } else if (phase == RELEASING && elapsed >= DROP_MS) {
         gate.write(CLOSED);
         go(CLOSING);
     } else if (phase == CLOSING && elapsed >= CLOSE_MS) {
+        if (requireBeam && (!passed || blocked || rawBlocked)) {
+            if (elapsed < CONFIRM_MS)
+                return;
+            Serial.println(interrupted ? F("ERR BLOCKED") : F("ERR NO_DROP"));
+            go(FAULT);
+            return;
+        }
         Serial.print(F("DONE "));
         Serial.println(activeBin);
         go(IDLE);

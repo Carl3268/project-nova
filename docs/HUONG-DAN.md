@@ -4,22 +4,46 @@
 
 Tài liệu này dùng đường dẫn tính từ thư mục gốc của dự án. Nếu bạn dùng bản Windows, chọn **Xuất dự án cho VS Code** để lấy thư mục có sẵn `Chay.cmd`, `bin` và mã nguồn. Nếu bạn clone repo, dùng `windows.cmd` để biên dịch theo mục 2.
 
+## N.O.V.A. 1.3
+
+### Chụp ảnh trên khay của bạn
+
+Trong NOVA.exe chọn camera rồi bấm **Thu mẫu**. Phím **0** lưu khay trống, **1** lon, **2** giấy, **3** vỏ bim bim, **4** vật lạ. Bấm Q để kết thúc. Mỗi lần mở tạo một thư mục riêng ở `Pictures/NOVA-mau`. Chỉ ảnh vuông 224 × 224 tại thời điểm nhấn phím được lưu. Trong thư mục đã xuất, chạy `bin\phanloairac.exe --collect mau-khay 0` để chọn thư mục khác.
+
+Ghi tên vùng và buổi chụp trong tên thư mục phiên. Chụp khay thật khi sáng và tối, thay đổi góc đặt vật. Thử cả vỏ bị vò, mặt bạc, giấy in màu, chai, bút và các vật dễ nhầm. Dành riêng một số món vật lý và một buổi chụp để đánh giá. Đưa các ảnh học vào đúng lớp trong Teachable Machine, huấn luyện lại rồi làm theo mục 6. Chế độ thu mẫu chỉ lưu ảnh, mô hình đang chạy chỉ đổi khi bạn nạp trọng số mới.
+
+### Cảm biến ở cửa ra
+
+Firmware 1.3 mặc định đọc cảm biến quang ngắt tia có đầu ra số tương thích Uno, **LOW khi bị chắn**. Dùng chân D2 với INPUT_PULLUP, nối chung GND và cấp nguồn theo tài liệu linh kiện. Đặt tia ngang đường rơi sau cửa, tránh đường quét của servo. Giữ D4 hở. Khi thử không dùng cảm biến, nối D4 với GND trước khi khởi động để chạy theo thời gian như phiên bản cũ. Ngắt nguồn khi thay dây.
+
+- Sau khi nạp firmware mới, gửi `HELLO`. Chế độ cảm biến trả `RAC1 SENSOR`. Firmware cũ và chế độ chỉ dùng thời gian trả `RAC1 READY`.
+- Khi tia đang thông, gửi `SORT 1`. Sau khi cửa mở, cần một lần chắn rồi thông tia, mỗi trạng thái ổn định ít nhất 6 ms. Bo đóng cửa sau 650 ms, chờ thêm ít nhất 450 ms và tối đa 1.200 ms để xác nhận. Chỉ tăng bộ đếm khi nhận đúng `DONE n`. Một tia ở cửa ra xác nhận có vật đi qua, vị trí thùng cuối cùng cần quan sát riêng.
+- `ERR NO_DROP` báo thiếu xung, `ERR BLOCKED` báo tia bị che. Ứng dụng dừng gửi lệnh. Kiểm tra khay, dây và hướng tia rồi reset bo. Thử cả vật mỏng, trong suốt và vật rơi nhanh vì cảm biến có thể bỏ sót.
+- Wokwi trong bản xuất dùng nút **DROP** thay tín hiệu D2. Nhấn rồi thả khi cửa mở. Chạy lại và bỏ qua nút để thử lỗi thiếu xung.
+
+### Dữ liệu và kiểm tra
+
+So với 1.1, bổ sung 64 ảnh giấy, 26 lon, 7 bao bì và 58 vật lạ cho tập học. Bộ kiểm tra vật lạ riêng có 24 ảnh. Cột `region` trong `du-lieu/nguon.csv` chỉ ghi khu vực khi có EXIF gốc. Ba ảnh DataCluster ở vùng Bengaluru, Hyderabad và Delhi NCR, một vùng cắt chai nhựa từ ảnh TACO ở Đông Nam nước Anh. Ảnh TACO này từng cung cấp các vùng cắt khác cho tập học. Các mẫu đến từ kho ảnh có sẵn. Dữ liệu còn thiếu ảnh từ khay triển khai và chưa đủ để so sánh độ chính xác giữa các vùng.
+
+Đóng băng MobileNetV2, học hai lớp cuối bằng Teachable Machine với 100 nút ẩn, 28 epoch, batch 16, tốc độ học 0,001 và seed `nova-13`. Dùng đặc trưng MobileNetV2 và trọng số hai lớp cuối để đối chiếu từng ảnh tĩnh. [Bảng điểm 1.1 và 1.3](validation-1.3.csv) dùng nhãn đứng đầu. Có thể kiểm tra lại bằng `bin\phanloairac.exe --eval du-lieu/test-la --csv` sau khi xuất dự án. Các chỉ số dưới mục 7 là số liệu lịch sử của phiên bản 1.0 và 1.1.
+
 ## 1. Thử ngay bằng Teachable Machine
 
 1. Dùng Chrome hoặc Edge trên laptop. Vào [Teachable Machine](https://teachablemachine.withgoogle.com/train).
-2. Chọn **Open an existing project → Open project from file** hoặc mục mở dự án từ máy trong menu ☰. Chọn **PhanLoaiRac.tm**. Bốn lớp xuất hiện cùng **341 ảnh mẫu**.
+2. Chọn **Open an existing project → Open project from file** hoặc mục mở dự án từ máy trong menu ☰. Chọn **PhanLoaiRac.tm**. Năm lớp xuất hiện cùng **496 ảnh mẫu**.
 3. Bấm **Train Model** và giữ tab mở đến khi huấn luyện xong. Trong **Preview**, chọn **Webcam**, cho phép camera rồi lần lượt đưa từng món vào giữa hình. Cuối cùng đưa cả ba món ra ngoài để quan sát lớp khay trống.
 4. Khi mẫu ở lớp bị nhầm, thêm ảnh chính vật đó ở những góc khác nhau vào lớp tương ứng. Dành một món khác để kiểm tra sau khi huấn luyện lại.
 5. Để chuyển mô hình từ trình duyệt sang C++, làm bước xuất ở mục 6. Gói này đã có sẵn mô hình để chạy chương trình C++ ngay trong gói Windows hoặc sau khi tự biên dịch.
 
-Có thể tạo lại toàn bộ dự án bằng **Image Project → Standard image model**. Tạo bốn lớp như bảng dưới, bấm **Upload** và chọn toàn bộ ảnh trong thư mục `du-lieu/train/<ten_lop>/` cho từng lớp. Giữ riêng `du-lieu/test/` và `du-lieu/test-moi/` khi huấn luyện. [Hướng dẫn chính thức của Google](https://codelabs.developers.google.com/tensorflowjs-coral-tflite-node)
+Có thể tạo lại toàn bộ dự án bằng **Image Project → Standard image model**. Tạo năm lớp như bảng dưới, bấm **Upload** và chọn toàn bộ ảnh trong thư mục `du-lieu/train/<ten_lop>/` cho từng lớp. Giữ riêng `du-lieu/test/` và `du-lieu/test-moi/` khi huấn luyện. [Hướng dẫn chính thức của Google](https://codelabs.developers.google.com/tensorflowjs-coral-tflite-node)
 
 | Nhãn trong dự án | Ảnh học | Kiểm tra cũ | Kiểm tra mới | Hành động |
 |---|---:|---:|---:|---|
-| `lon_nuoc_ngot` | 81 | 16 | 12 | Thùng 1, bên trái |
-| `giay` | 86 | 16 | 12 | Thùng 2, ở giữa |
-| `vo_bim_bim` | 130 | 12 | 16 | Thùng 3, bên phải |
+| `lon_nuoc_ngot` | 107 | 16 | 12 | Thùng 1, bên trái |
+| `giay` | 150 | 16 | 12 | Thùng 2, ở giữa |
+| `vo_bim_bim` | 137 | 12 | 16 | Thùng 3, bên phải |
 | `nen_trong` | 44 | 12 | 12 | Đợi khay trống trước lượt tiếp |
+| `vat_la` | 58 | 0 | 0 | Dừng chọn thùng, kiểm tra riêng 24 ảnh |
 
 ![Giao diện C++ khi chạy mô phỏng với một ảnh vỏ bim bim từ bộ kiểm tra](giao-dien.png)
 
@@ -86,13 +110,13 @@ Giữ thư mục `.venv` sau khi build vì chương trình liên kết với th�
 
 ## 4. Ý tưởng và thuật toán
 
-Một tờ giấy in nhiều màu và một vỏ bim bim có thể có cùng màu đỏ. Ta cho mô hình xem nhiều ví dụ đã gắn nhãn để nó học thêm đặc điểm về hình dáng và bề mặt. Phần MobileNetV2 đã học cách trích đặc trưng từ ảnh. Khi huấn luyện, giữ phần này cố định và học hai lớp cuối để đổi các đặc trưng thành bốn điểm. Ví dụ, với một chiếc lon, các đặc trưng có thể gợi ý hình trụ, miệng tròn, bề mặt bóng. Mô hình tự học cách kết hợp chúng.
+Một tờ giấy in nhiều màu và một vỏ bim bim có thể có cùng màu đỏ. Ta cho mô hình xem nhiều ví dụ đã gắn nhãn để nó học thêm đặc điểm về hình dáng và bề mặt. Phần MobileNetV2 đã học cách trích đặc trưng từ ảnh. Khi huấn luyện, giữ phần này cố định và học hai lớp cuối để đổi các đặc trưng thành năm điểm. Ví dụ, với một chiếc lon, các đặc trưng có thể gợi ý hình trụ, miệng tròn, bề mặt bóng. Mô hình tự học cách kết hợp chúng.
 
 | Bước | Chương trình thực hiện |
 |---|---|
 | Đọc ảnh | OpenCV đọc từng khung từ webcam. Cạnh của hình vuông ở giữa bằng cạnh ngắn của khung. Đường viền xanh cho biết vùng mô hình nhìn thấy. |
 | Chuẩn hóa | Thu hình vuông về 224 × 224, đổi BGR sang RGB, chuyển sang Float32 theo `pixel / 127.5 - 1`. |
-| Tính điểm | OpenVINO chạy mô hình TFLite trên CPU. Đầu vào có kích thước `[1,224,224,3]`, đầu ra softmax có kích thước `[1,4]`. Chương trình đọc tên lớp từ `labels.txt` rồi tra `bins.txt` để tìm thùng. |
+| Tính điểm | OpenVINO chạy mô hình TFLite trên CPU. Đầu vào có kích thước `[1,224,224,3]`, đầu ra softmax có kích thước `[1,5]`. Chương trình đọc tên lớp từ `labels.txt` rồi tra `bins.txt` để tìm thùng. |
 | Chờ khay trống | Khi mở chương trình và sau mỗi chu kỳ, cần **6 khung liên tiếp** có lớp cao nhất là `nen_trong`, điểm ít nhất **0,85**. |
 | Chọn một thùng | Khi đã sẵn sàng, cùng một nhãn vật phải đứng đầu **8 khung liên tiếp**, mỗi khung đạt ít nhất **0,85**. Đổi nhãn hoặc tụt điểm sẽ ngắt chuỗi. |
 | Gạt và xác nhận | Mô phỏng tăng bộ đếm trên màn hình. Khi nối Arduino, laptop chỉ phát một lệnh, chờ bo báo hoàn tất rồi mới đếm. Trong lúc servo chạy, các khung mới không tích lũy cho món kế tiếp. |
@@ -105,7 +129,7 @@ Ví dụ, giữ nguyên một lon trong khung ba giây chỉ tạo một lệnh 
 |---|---|
 | `windows.cmd --demo` | Chạy mô hình thật trên chuỗi ảnh tĩnh nền → lon → nền → giấy → nền → vỏ → nền. Mỗi ảnh giữ nguyên trong nhiều khung mô phỏng. |
 | `windows.cmd --demo --show` | Hiển thị chuỗi nói trên trên giao diện giống chế độ webcam. |
-| `windows.cmd --image du-lieu/test/giay/trashnet-paper98.jpg` | In bốn điểm cho một ảnh. |
+| `windows.cmd --image du-lieu/test/giay/trashnet-paper98.jpg` | In năm điểm cho một ảnh. |
 | `windows.cmd --eval du-lieu/test` | In bảng nhãn thật so với dự đoán, số ảnh vượt ngưỡng và số đúng trong nhóm vượt ngưỡng. |
 | `windows.cmd --eval du-lieu/test-moi --csv > ket-qua.csv` | Xuất từng ảnh với các cột `tep,nhan_that,du_doan,diem,dat_nguong,dung`. Hai cờ cuối dùng 1 hoặc 0. Điểm nằm từ 0 đến 1. Chọn tên tệp mới mỗi lần muốn giữ báo cáo cũ. Trong Excel, chọn Data → From Text/CSV, dấu phân cách là dấu phẩy. |
 | `windows.cmd --camera 1` | Thử camera USB hoặc camera thứ hai. |
@@ -129,7 +153,7 @@ Cấp dương cho servo từ nguồn riêng. Khi bo đã dùng USB, để cực 
 
 1. Đặt ba hộp hình quạt dưới miệng máng. Đầu trên của máng ở dưới cửa khay, đầu dưới quay sang từng hộp. Làm cửa và máng đủ rộng để cả chiếc lon đi qua. Khi bỏ tay ra, vật phải nằm yên trước camera cho tới lúc cửa mở.
 2. Trong Arduino IDE 2, cài **Arduino AVR Boards** qua Boards Manager và **Servo** qua Library Manager. Mở `firmware/BoGat/BoGat.ino`, chọn **Arduino Uno** hoặc **Arduino Nano** đúng bộ xử lý, chọn cổng và bấm **Upload**. Bản đã build dùng AVR Boards **1.8.6** và Servo **1.2.2**.
-3. Thử khi khay rỗng. Mở Serial Monitor, chọn **115200 baud** và **Newline**. Gửi `HELLO`, chờ `RAC1 READY`. Gửi lần lượt `SORT 1`, `SORT 2`, `SORT 3`, chỉ gửi lệnh kế khi đã thấy `DONE 1`, `DONE 2` hoặc `DONE 3` tương ứng.
+3. Mở Serial Monitor ở 115200 baud, Newline. Thử khay rỗng và kiểm tra D2 theo hướng dẫn đầu trang.
 4. Hiệu chỉnh các hằng `ANGLE` (mặc định 40°, 90°, 140°), `CLOSED` (35°), `OPEN` (95°) theo cách lắp rồi nạp lại. Tắt nguồn trước khi chỉnh tay servo. Kiểm tra ba vị trí bằng vật nhẹ, giữ tay ngoài vùng chuyển động.
 5. **Đóng Serial Monitor**, sau đó chạy `windows.cmd --port COM3`. Trên Linux dùng ví dụ `./build/phanloairac --port /dev/ttyACM0`. Để khay trống trước món đầu tiên.
 
@@ -144,7 +168,7 @@ arduino-cli compile --fqbn arduino:avr:uno --output-dir build-uno firmware/BoGat
 arduino-cli upload --fqbn arduino:avr:uno -p COM3 --input-dir build-uno firmware/BoGat
 ```
 
-Giao thức dùng USB serial **115200, 8N1**, mỗi dòng kết thúc bằng LF. Khi nhận `SORT n`, bo xoay máng, đợi 550 ms, mở cửa 650 ms, đóng cửa và đợi thêm 450 ms rồi gửi `DONE n`. Bo gửi `BUSY` nếu đang chạy và `ERR` nếu lệnh sai. Laptop chờ tối đa 4 giây cho `DONE n`. Khi quá hạn hoặc mất cổng, chương trình dừng để người vận hành kiểm tra khay. Bấm Q dừng chương trình trên laptop. Chu kỳ đã gửi vẫn có thể chạy tới hết trên Arduino. Nếu cơ khí kẹt, ngắt nguồn servo trước khi lấy vật.
+Giao thức USB serial dùng 115200, 8N1 và LF. Laptop chờ DONE tối đa 4 giây. Xem phần cảm biến đầu trang để thử hai chế độ.
 
 ## 6. Thay mô hình và dùng với công cụ
 
@@ -154,8 +178,8 @@ Trong Teachable Machine chọn **Export Model → TensorFlow Lite → Floating p
 
 | Tệp | Nội dung và thứ tự |
 |---|---|
-| `model-lop/model_unquant.tflite` | Mô hình ảnh Standard RGB Float32 có bốn đầu ra xác suất. |
-| `model-lop/labels.txt` | Dùng đúng tệp từ lần xuất mô hình đó. Chỉ số 0–3 là vị trí trong đầu ra. |
+| `model-lop/model_unquant.tflite` | Mô hình ảnh Standard RGB Float32 có năm đầu ra xác suất. |
+| `model-lop/labels.txt` | Dùng đúng tệp từ lần xuất mô hình đó. Chỉ số 0–4 là vị trí trong đầu ra. |
 | `model-lop/bins.txt` | Sao chép từ `model/bins.txt` rồi sửa. Mỗi dòng là mã hành động, một khoảng trắng, tên lớp đúng như tệp nhãn. Mã 0 dành cho nền. |
 
 Ví dụ nhóm khác làm chai nhựa, hộp giấy và vỏ sữa chua có thể dùng bảng sau. Tên lớp viết không dấu, nối bằng gạch dưới để hiển thị rõ trên cửa sổ OpenCV.
@@ -165,13 +189,14 @@ Ví dụ nhóm khác làm chai nhựa, hộp giấy và vỏ sữa chua có th�
 1 chai_nhua
 2 hop_giay
 3 vo_sua_chua
+4 vat_la
 ```
 
 Chạy `windows.cmd --model model-lop` để thử webcam. Khi ba nhãn vào đúng thùng mô phỏng, thêm `--port COM3`. Bảng ghép dựa trên tên, nên thứ tự các lớp ở trang huấn luyện có thể đổi. Gói `model/tfjs/` còn chứa bản TensorFlow.js của mô hình mẫu, gồm sơ đồ mạng, trọng số và metadata.
 
 **Với AI Buddy của Viettel.** Viettel mô tả **Sense Learner** là phần mềm tạo mô hình học máy, **Block Studio** là phần mềm lập trình kéo thả trong hệ sinh thái giáo dục. Khi chuẩn bị buổi quay, kiểm tra tài khoản trường đang mở công cụ nào. Nếu Sense Learner xuất đúng TFLite Float32, kiểm tra kích thước, chuẩn hóa đầu vào và thứ tự nhãn trước khi thay vào chương trình. Nếu công cụ của trường cho gửi và đọc serial, có thể giữ firmware và dùng giao thức ở mục 5 với cùng quy tắc chờ khay trống. Khả năng xuất tệp và điều khiển USB của phiên bản trường đang dùng cần được xác nhận trên tài khoản đó. [Mô tả của Viettel Solutions](https://solutions.viettel.vn/vi/tu-giai-phap-giao-duc-den-he-sinh-thai-hoc-ai-buoc-di-moi-cua-viettel-solutions)
 
-## 7. Kết quả đã đo
+## 7. Kết quả lịch sử 1.0 và 1.1
 
 ### Hai phiên bản trên cùng ảnh
 
@@ -232,7 +257,7 @@ Trên Linux, kiểm tra `ls -l /dev/ttyACM0` hoặc `/dev/ttyUSB0`. Nếu thiế
 | `OpenCVConfig.cmake` hoặc `OpenVINOConfig.cmake` không tìm thấy | Mở File Explorer tìm tệp. So sánh với cột đường dẫn ở mục 2, đặt lại hai biến `RAC_...`. Nếu từng đổi compiler, cấu hình lại trong thư mục build mới. Các gói Windows trong hướng dẫn dùng MSVC x64. |
 | Thiếu DLL OpenCV hoặc plugin CPU/TFLite | Với gói chạy sẵn, giải nén cả thư mục và mở `Chay.cmd`. Với bản tự build, giữ nguyên cấu trúc SDK và chạy qua `windows.cmd`. Script gọi `setupvars.bat` rồi thêm thư mục DLL của OpenCV vào PATH của phiên hiện tại. |
 | Camera đen, lỗi mở thiết bị | Đóng Meet, ứng dụng Camera và Preview trên trình duyệt. Kiểm tra quyền camera rồi thử `--camera 0`, `--camera 1`. |
-| Thông báo sai số lớp hoặc kiểu dữ liệu | Xuất lại **Standard image model / TensorFlow Lite / Floating point** có đủ bốn lớp và lấy đúng tệp nhãn đi kèm. Kiểm tra tên giữa `labels.txt` và `bins.txt`. |
+| Thông báo sai số lớp hoặc kiểu dữ liệu | Xuất lại **Standard image model / TensorFlow Lite / Floating point** có đủ năm lớp cho bản 1.3 và lấy đúng tệp nhãn đi kèm. Kiểm tra tên giữa `labels.txt` và `bins.txt`. |
 | Chương trình cứ chờ khay trống | Xem điểm `nen_trong` trên khay thực. Nếu thấp, bổ sung ảnh chính khay đó dưới ánh sáng đang dùng, huấn luyện và xuất lại. |
 | Không thấy cổng, hết hạn chờ `READY` hoặc `DONE` | Dùng cáp truyền dữ liệu, kiểm tra cổng trong Arduino IDE, đóng Serial Monitor và kiểm tra firmware, nguồn servo, GND chung. Kiểm tra khay trước khi khởi động lại. |
 

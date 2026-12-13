@@ -39,6 +39,15 @@ int main() {
         rejected([&] { r.reorder({0, 1, 0, std::numeric_limits<float>::quiet_NaN()}); });
         rejected([&] { r.reorder({.1f, .1f, .1f, .1f}); });
         rejected([] { Gate invalid(.5f, 2, 2); });
+        auto five = parse("other\nbag\nempty\ncan\npaper", "0 empty\n1 can\n2 paper\n3 bag\n4 other");
+        auto unknown = strongest(five.reorder({1,0,0,0,0}));
+        Gate reject(.85f, 2, 1);
+        reject.observe({0,1});
+        reject.observe({1,1});
+        for (int i = 0; i < 12; ++i)
+            check(!reject.observe(unknown), "Never sort an unknown object");
+        check(reject.armed() && !reject.observe({1,1}), "Unknown breaks a streak");
+        check(reject.observe({1,1}) == 1, "Accept after new stable frames");
         Gate gate(.85f, 3, 2);
         for (int i = 0; i < 5; ++i)
             check(!gate.observe({1, .99f}), "Start with clear tray");

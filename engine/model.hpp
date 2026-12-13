@@ -4,11 +4,11 @@
 
 class Model {
   public:
-    explicit Model(const char *path);
+    explicit Model(const char *path, int classes = 4);
     ~Model();
     Model(const Model &) = delete;
     Model &operator=(const Model &) = delete;
-    void predict(const float *rgb, float *four_scores);
+    void predict(const float *rgb, float *scores);
 
   private:
     struct Impl;

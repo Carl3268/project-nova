@@ -5,11 +5,12 @@
 #include <istream>
 #include <string>
 
-using Scores = std::array<float, 4>;
+using Scores = std::array<float, 5>;
 
 struct Routes {
-    std::array<std::string, 4> name; // Indexed by physical bin. Bin 0 means empty.
-    std::array<int, 4> output_to_bin;
+    std::array<std::string, 5> name; // 0 empty, 1..3 physical bins, 4 reject.
+    int classes = 4;
+    std::array<int, 5> output_to_bin;
     static Routes read(std::istream &labels, std::istream &bin_map);
     Scores reorder(const Scores &model_scores) const;
 };

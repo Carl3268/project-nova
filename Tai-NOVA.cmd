@@ -5,9 +5,9 @@ powershell.exe -NoLogo -NoProfile -Command ^
   "$ErrorActionPreference = 'Stop';" ^
   "$folder = $env:NOVA_DEST;" ^
   "$target = Join-Path $folder 'NOVA.exe';" ^
-  "$expected = 'a60280b0dbf739cc764c368e8f9df30a95d8b38082fc1e1b5238f231cfca7399';" ^
+  "$expected = 'd8f9b6bde96791599088ca4714e8b3bf9cd700bcae93dad2d3495622b8a4dade';" ^
   "$temp = Join-Path $folder ([IO.Path]::GetRandomFileName());" ^
-  "$base = 'https://raw.githubusercontent.com/Carl3268/project-nova/main/windows/nova-1.1/';" ^
+  "$base = 'https://raw.githubusercontent.com/Carl3268/project-nova/main/windows/nova-1.3/';" ^
   "try {" ^
   "  if (Test-Path -LiteralPath $target) {" ^
   "    if ((Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -eq $expected) { Write-Host 'NOVA.exe da san sang.'; exit 0 }" ^
@@ -17,10 +17,10 @@ powershell.exe -NoLogo -NoProfile -Command ^
   "  try {" ^
   "    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12;" ^
   "    $client = New-Object Net.WebClient;" ^
-  "    foreach ($i in 1..17) {" ^
+  "    foreach ($i in 1..6) {" ^
   "      $name = 'NOVA.part{0:D2}' -f $i;" ^
-  "      $part = Join-Path $folder ('windows\nova-1.1\' + $name);" ^
-  "      Write-Host ('NOVA  ' + $i + '/17');" ^
+  "      $part = Join-Path $folder ('windows\nova-1.3\' + $name);" ^
+  "      Write-Host ('NOVA  ' + $i + '/6');" ^
   "      if (Test-Path -LiteralPath $part -PathType Leaf) { $bytes = [IO.File]::ReadAllBytes($part) } else { $bytes = $client.DownloadData($base + $name) };" ^
   "      $output.Write($bytes,0,$bytes.Length);" ^
   "    }" ^

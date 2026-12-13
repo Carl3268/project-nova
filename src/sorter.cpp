@@ -17,8 +17,8 @@ std::vector<std::string> lines(std::istream &in) {
         if (start != std::string::npos)
             result.push_back(s.substr(start, s.find_last_not_of(" \t\r") - start + 1));
     }
-    if (in.bad() || result.size() != 4)
-        throw std::runtime_error("labels.txt va bins.txt phai co dung 4 dong nhan.");
+    if (in.bad() || (result.size() != 4 && result.size() != 5))
+        throw std::runtime_error("labels.txt va bins.txt phai co 4 hoac 5 dong nhan.");
     return result;
 }
 bool numbered(const std::string &s) {
@@ -35,9 +35,11 @@ std::string after_number(const std::string &line) {
 Routes Routes::read(std::istream &labels, std::istream &bin_map) {
     Routes r{};
     std::set<std::string> unique;
-    for (const auto &line : lines(bin_map)) {
-        if (!numbered(line) || line[0] > '3')
-            throw std::runtime_error("Ma thung phai la 0..3.");
+    auto bins = lines(bin_map);
+    r.classes = static_cast<int>(bins.size());
+    for (const auto &line : bins) {
+        if (!numbered(line) || line[0] >= '0' + r.classes)
+            throw std::runtime_error("Ma 0: trong, 1..3: thung, 4: vat la.");
         int id = line[0] - '0';
         auto name = after_number(line);
         if (!r.name[id].empty() || !unique.insert(name).second)
@@ -45,10 +47,12 @@ Routes Routes::read(std::istream &labels, std::istream &bin_map) {
         r.name[id] = name;
     }
     auto list = lines(labels);
+    if (list.size() != bins.size())
+        throw std::runtime_error("So nhan va so ma khac nhau.");
     bool indexed = numbered(list.front());
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < r.classes; ++i) {
         if (indexed != numbered(list[i]) || (indexed && list[i][0] != '0' + i))
-            throw std::runtime_error("Chi so trong labels.txt phai dung thu tu 0..3.");
+            throw std::runtime_error("Chi so trong labels.txt phai dung thu tu tu 0.");
         auto name = indexed ? after_number(list[i]) : list[i];
         if (unique.erase(name) != 1)
             throw std::runtime_error("Nhan trung hoac khong co trong bins.txt: " + name);
@@ -61,7 +65,7 @@ Routes Routes::read(std::istream &labels, std::istream &bin_map) {
 Scores Routes::reorder(const Scores &raw) const {
     Scores sorted{};
     float sum = 0;
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < classes; ++i) {
         if (!std::isfinite(raw[i]) || raw[i] < 0 || raw[i] > 1.001f)
             throw std::runtime_error("Dau ra khong phai diem softmax hop le.");
         sorted[output_to_bin[i]] = raw[i];
@@ -85,7 +89,7 @@ Gate::Gate(float threshold, int stable_frames, int empty_frames)
 }
 
 int Gate::observe(Decision top) {
-    bool eligible = top.score >= threshold_ && (armed_ ? top.bin > 0 : top.bin == 0);
+    bool eligible = top.score >= threshold_ && (armed_ ? (top.bin >= 1 && top.bin <= 3) : top.bin == 0);
     if (!eligible) {
         previous_ = -1;
         count_ = 0;

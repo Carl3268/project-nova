@@ -50,8 +50,8 @@ cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &sc
                    top + static_cast<int>(roi.y * scale) + 1, side, side},
                   cv::Scalar(133, 234, 179), 2);
     label(view, "Diem cua mo hinh", 655, 96, .62, ink, 2);
-    for (int i = 0; i < 4; ++i) {
-        int bin = (i + 1) % 4, y = 140 + i * 71;
+    for (int i = 0; i < routes.classes; ++i) {
+        int bin = i == 4 ? 4 : (i + 1) % 4, y = 140 + i * 60;
         auto name = routes.name[bin];
         std::replace(name.begin(), name.end(), '_', ' ');
         if (name.size() > 23)
