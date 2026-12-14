@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-#include "vision.hpp"
+#include "webcam.hpp"
 #include "journal.hpp"
 #include "log_path.hpp"
 #include <opencv2/highgui.hpp>
@@ -27,7 +27,8 @@ enum class Mode { Camera, Image, Demo, Evaluate, Suite };
 struct Options {
     Mode mode = Mode::Camera;
     fs::path model_dir = "model", input, log_dir;
-    int camera = 0, stable = 8, empty = 6;
+    int camera = 0, stable = 6, empty = 4;
+    bool adaptive = true;
     float threshold = .85f;
     bool show = false, csv = false;
 };
@@ -41,9 +42,9 @@ void help() {
                  "  --eval-all     run the three bundled sets with one model load\n"
                  "  --csv          one row for each evaluated image, written to stdout\n"
                  "  --threshold P  confidence in (0.5,1], default 0.85\n"
-                 "  --stable N     consecutive object frames, default 8\n"
-                 "  --empty N      consecutive empty frames, default 6\n"
-                 "  Webcam: Z zoom, C calibrate, R reset, Space next, Q/Esc quit.\n";
+                 "  --stable N     require exactly N consecutive votes (default auto: 4 at 95%, else 6)\n"
+                 "  --empty N      consecutive empty frames, default 4\n"
+                 "  Webcam: Enter confirm current frame, Z zoom, C calibrate, R reset, Space next, Q/Esc quit.\n";
 }
 
 int integer(const std::string &s) {
@@ -96,9 +97,10 @@ Options options(int argc, char **argv) {
             if (o.log_dir.empty()) throw std::invalid_argument("Thieu thu muc ghi CSV.");
         } else if (arg == "--model")
             o.model_dir = value();
-        else if (arg == "--stable")
+        else if (arg == "--stable") {
             o.stable = integer(value());
-        else if (arg == "--empty")
+            o.adaptive = false;
+        } else if (arg == "--empty")
             o.empty = integer(value());
         else if (arg == "--threshold") {
             auto s = value();
@@ -144,7 +146,8 @@ int demo(Model &model, const Routes &routes, const Options &o) {
         throw std::runtime_error("Khong tim thay " + file.string());
     std::cout << "Demo dung diem AI tu anh tinh; moi anh duoc giu qua nhieu khung.\n";
     int total = 0;
-    Session session(routes, Run::Demo, o.threshold, o.stable, o.empty, o.log_dir);
+    Session session(routes, Run::Demo, o.threshold, o.stable, o.empty, o.log_dir, o.adaptive);
+    ResultView result{&session.gate(),{},false};
     const std::string title = "N.O.V.A. - Demo";
     if (o.show)
         cv::namedWindow(title, cv::WINDOW_AUTOSIZE);
@@ -166,13 +169,14 @@ int demo(Model &model, const Routes &routes, const Options &o) {
         for (int j = 0; j < std::max(o.empty, o.stable) + 3; ++j) {
             int bin = session.observe(best);
             if (bin) {
+                cv::resize(frame,result.thumbnail,{80,80},0,0,cv::INTER_AREA);
                 ++actions;
                 ++total;
                 std::cout << " -> nhom " << bin;
             }
             if (o.show) {
                 cv::imshow(title, camera_view(frame, routes, scores, o.threshold, View::Demo,
-                                               session.counts(), i+1));
+                                               session.counts(), i+1,nullptr,0,{},result));
                 if (closed(title, cv::waitKey(145) & 255))
                     return 0;
             }
@@ -245,64 +249,68 @@ int evaluate(Model &model, const Routes &routes, const Options &o) {
     return 0;
 }
 
+void print_result(const Routes &routes, Decision d) {
+    if (!visible_class(d.bin)) {
+        std::cout << "Chưa đủ tin cậy để chốt." << std::endl;
+        return;
+    }
+    auto name=routes.name[d.bin];
+    if (name=="but") name="Bút";
+    else if (name=="giay") name="Giấy";
+    else if (name=="vo") name="Vở";
+    std::cout << "Đã chốt  " << name << "  (" << std::fixed << std::setprecision(1)
+              << std::min(d.score,1.f)*100 << "%)" << std::endl;
+}
+
 int live(Model &model, const Routes &routes, const Options &o) {
     cv::VideoCapture camera(o.camera);
     if (!camera.isOpened())
         throw std::runtime_error(
             "Khong mo duoc webcam. Kiem tra quyen Camera, dong Meet/TM, thu --camera 1.");
-    Session session(routes, Run::Webcam, o.threshold, o.stable, o.empty, o.log_dir);
+    Session session(routes, Run::Webcam, o.threshold, o.stable, o.empty, o.log_dir, o.adaptive);
     const std::string title = "N.O.V.A. - Webcam";
     cv::namedWindow(title, cv::WINDOW_AUTOSIZE);
     Calibration profile;
-    Calibration::Features features{};
+    Webcam stream(model,routes,session,profile);
     int zoom = 1;
-    WebcamSampler sampler;
     cv::Mat frame, ui;
-    Scores scores{};
     bool redraw = true;
     for (;;) {
-        using Clock = WebcamSampler::Clock;
-        auto start = Clock::now();
+        using Clock = Webcam::Clock;
+        const auto start = Clock::now();
         if (!camera.read(frame) || frame.empty()) {
             session.stop();
             throw std::runtime_error("Mat hinh webcam. Thu lai hoac chon anh tu may.");
         }
         auto region = webcam_crop(frame,zoom);
-        if (!profile.paused() && sampler.due(region,session.gate().progress()>0,Clock::now())) {
-            scores = classify(model,routes,region,features.data());
-            scores = profile.adjust(features,scores);
-            int group = session.observe(strongest(scores));
-            if (group) std::cout << "Da ghi nhan " << routes.name[group] << std::endl;
-            redraw = true;
-        }
+        bool armed = session.gate().armed();
+        if (stream.update(region,Clock::now())) redraw=true;
+        if (armed && !session.gate().armed()) print_result(routes,session.gate().confirmed());
         if (redraw) {
-            ui = camera_view(region,routes,scores,o.threshold,View::Live,session.counts(),
-                             session.gate().armed()?1:0,model.has_features()?&profile:nullptr,zoom,ui);
+            ui = camera_view(region,routes,stream.scores(),o.threshold,View::Live,session.counts(),
+                             0,model.has_features()?&profile:nullptr,zoom,ui,stream.view());
             redraw = false;
-        } else {
-            draw_preview(ui,region);
-        }
+        } else draw_preview(ui,region);
         cv::imshow(title,ui);
-        auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now()-start);
-        const int delay = elapsed.count() >= 45 ? 5 : 50-static_cast<int>(elapsed.count());
-        int key = cv::waitKey(delay) & 255;
+        const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now()-start);
+        const int interval = session.gate().progress()>0 ? 32 : 50;
+        int key = cv::waitKey(elapsed.count()>=interval ? 1 : interval-static_cast<int>(elapsed.count())) & 255;
         if (closed(title,key)) break;
-        if (key == ' ') {
-            if (profile.paused()) {
-                // Capture the image on screen, never a cached prediction.
-                if (profile.step()<4) classify(model,routes,region,features.data());
-                profile.capture(features);
-            } else session.next();
+        if ((key==13 || key==10) && !profile.paused() && session.gate().armed()) {
+            stream.snapshot(region);
+            print_result(routes,session.gate().armed()?Decision{}:session.gate().confirmed());
+        } else if (key==' ') {
+            if (profile.paused()) stream.calibrate(region);
+            else stream.next();
         } else if ((key=='c' || key=='C') && model.has_features()) {
-            session.next();
+            stream.next();
             profile.toggle();
         } else if (key=='r' || key=='R' ||
                    (!profile.paused() && (key=='z' || key=='Z'))) {
             if (key=='z' || key=='Z') zoom = (zoom+1)%3;
+            stream.next();
             profile.reset();
-            session.next();
         } else continue;
-        sampler.reset();
         redraw = true;
     }
     session.stop();
@@ -393,9 +401,11 @@ int main(int argc, char **argv) {
             auto scores = classify(model, routes, image);
             Session session(routes, Run::Image, o.threshold, o.stable, o.empty, o.log_dir);
             session.observe(strongest(scores));
+            print_result(routes,session.gate().confirmed());
             if (o.show) {
                 const std::string title = "N.O.V.A. - Photo";
-                cv::imshow(title, camera_view(image, routes, scores, o.threshold, View::Photo, session.counts()));
+                cv::imshow(title, camera_view(image, routes, scores, o.threshold, View::Photo,
+                    session.counts(),0,nullptr,0,{},ResultView{&session.gate(),{},false}));
                 while (!closed(title, cv::waitKey(30) & 255)) {}
             }
             for (int i = 1; i <= 3; ++i)

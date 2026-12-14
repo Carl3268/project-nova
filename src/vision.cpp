@@ -23,7 +23,8 @@ Scores classify(Model &model, const Routes &routes, const cv::Mat &input, float 
     if (input.empty() || input.type() != CV_8UC3)
         throw std::runtime_error("Can anh mau BGR 8-bit.");
     cv::Mat square, rgb;
-    cv::resize(input(center_square(input)), square, {224, 224}, 0, 0, cv::INTER_LINEAR);
+    if (input.cols==224 && input.rows==224) square=input;
+    else cv::resize(input(center_square(input)), square, {224, 224}, 0, 0, cv::INTER_LINEAR);
     cv::cvtColor(square, rgb, cv::COLOR_BGR2RGB);
     cv::Mat normalized;
     rgb.convertTo(normalized, CV_32FC3, 1.0 / 127.5, -1.0);
@@ -119,7 +120,8 @@ std::string percent(float score) {
 bool WebcamSampler::due(const cv::Mat &region, bool confirming, Clock::time_point now) {
     using namespace std::chrono;
     const auto elapsed = now-last_;
-    if (!reference_.empty() && elapsed < milliseconds(100)) return false;
+    // Speed up only while verifying an item or a cleared scene.
+    if (!reference_.empty() && elapsed < milliseconds(confirming ? 60 : 100)) return false;
     cv::resize(region,thumbnail_,{32,32},0,0,cv::INTER_LINEAR);
     if (!reference_.empty() && !confirming && elapsed < milliseconds(300) &&
         cv::norm(thumbnail_,reference_,cv::NORM_L1) < 3.0*32*32*3) return false;
@@ -140,10 +142,10 @@ void draw_preview(cv::Mat &ui, const cv::Mat &frame) {
 
 cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &scores,
                     float threshold, View view, const std::array<int, 4> &counts, int step,
-                    const Calibration *profile, int zoom, cv::Mat ui) {
+                    const Calibration *profile, int zoom, cv::Mat ui, const ResultView &result) {
     const auto best = strongest(scores);
     bool unsure = !visible_class(best.bin) || best.score < threshold;
-    const auto accent = unsure ? muted : colors[best.bin];
+
     ui.create(610,1000,CV_8UC3);
     ui.setTo(Color(247,246,242));
     cv::rectangle(ui,{0,0,1000,62},ink,cv::FILLED);
@@ -188,46 +190,79 @@ cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &sc
         text(ui,vi("Q / Esc   Thoát","Q / Esc   Thoat"),828,585,16,muted,158);
         return ui;
     }
+    // The headline and thumbnail always refer to the same accepted item.
+    // The live scores below are allowed to change as soon as the scene does.
+    const auto gate = result.gate;
+    const bool photo = view==View::Photo;
+    const Decision last = gate ? gate->confirmed() : (photo && !unsure ? best : Decision{});
+    const bool known = visible_class(last.bin);
+    const bool armed = gate && gate->armed() && !photo;
+    const Color accent = known ? colors[last.bin] : muted;
     cv::rectangle(ui,{522,82,456,5},accent,cv::FILLED);
-    text(ui,vi("DỰ ĐOÁN","DU DOAN"),546,117,15,muted,140,true);
-    text(ui,vi("Ngưỡng  ","Nguong  ")+percent(threshold),813,117,15,muted,154);
-    text(ui,unsure ? vi("Chưa nhận diện","Chua nhan dien") : friendly(routes.name[best.bin]),
-         545,160,32,accent,295,true);
-    text(ui,unsure ? "--" : percent(best.score),850,159,23,accent,118,true);
-    cv::line(ui,{546,194},{953,194},Color(235,232,228));
-    for (int bin=1;bin<=3;++bin) {
-        int y=239+(bin-1)*77;
-        text(ui,friendly(routes.name[bin]),546,y,18,ink,280,bin==best.bin);
-        text(ui,percent(scores[bin]),875,y,16,muted,89);
-        cv::rectangle(ui,{546,y+18,407,10},Color(241,240,236),cv::FILLED);
-        int width=std::clamp(static_cast<int>(scores[bin]*407+0.5f),0,407);
-        if (width) cv::rectangle(ui,{546,y+18,width,10},colors[bin],cv::FILLED);
+    int x=546;
+    if (known && !photo && !result.thumbnail.empty()) {
+        cv::resize(result.thumbnail,ui(cv::Rect(546,104,80,80)),{80,80});
+        x=644;
     }
-    if (view == View::Live) {
-        std::string tools = vi("Z  Đổi khung","Z  Doi khung");
+    auto title = known ? (armed ? vi("LẦN CHỐT GẦN NHẤT","LAN CHOT GAN NHAT") :
+                                  vi("ĐÃ CHỐT","DA CHOT")) :
+                         (photo ? vi("KẾT QUẢ ẢNH","KET QUA ANH") :
+                                  vi("CHƯA CHỐT","CHUA CHOT"));
+    text(ui,title,x,119,16,accent,956-x,true);
+    auto headline = known ? friendly(routes.name[last.bin]) :
+        photo ? vi("Chưa đủ tin cậy","Chua du tin cay") :
+        gate && gate->progress() ? vi("Đang xác nhận","Dang xac nhan") :
+                                  vi("Chờ mẫu vật","Cho mau vat");
+    text(ui,headline,x,159,32,accent,(known?838:956)-x,true);
+    if (known) text(ui,percent(last.score),852,159,23,accent,110,true);
+    cv::line(ui,{546,203},{953,203},Color(235,232,228));
+
+    std::string state;
+    if (photo) state=vi("Điểm trên ảnh","Diem tren anh");
+    else if (result.declined) state=vi("Chưa đủ tin cậy. Thử lại.","Chua du tin cay. Thu lai.");
+    else if (armed && gate->progress()>0 && !unsure) {
+        state=vi("Đang xét  ","Dang xet  ")+friendly(routes.name[best.bin])+
+              "   "+std::to_string(gate->progress())+" / "+std::to_string(gate->required());
+    } else if (armed) state=vi("Điểm trực tiếp","Diem truc tiep");
+    else state=vi("Đang chờ lấy vật ra","Dang cho lay vat ra");
+    text(ui,state,546,226,16,ink,257,true);
+    text(ui,vi("Ngưỡng  ","Nguong  ")+percent(threshold),815,226,15,muted,146);
+    for (int bin=1;bin<=3;++bin) {
+        int y=263+(bin-1)*53;
+        text(ui,friendly(routes.name[bin]),546,y,17,ink,280,bin==best.bin);
+        text(ui,percent(scores[bin]),875,y,16,muted,89);
+        cv::rectangle(ui,{546,y+16,407,7},Color(241,240,236),cv::FILLED);
+        int width=std::clamp(static_cast<int>(scores[bin]*407+0.5f),0,407);
+        if (width) cv::rectangle(ui,{546,y+16,width,7},colors[bin],cv::FILLED);
+    }
+    if (view==View::Live) {
+        std::string tools=vi("Z  Đổi khung","Z  Doi khung");
         if (profile)
             tools += profile->active() ? vi("     Đã hiệu chỉnh    R  Xóa mẫu","     Da hieu chinh    R  Xoa mau")
                                        : vi("     C  Hiệu chỉnh theo phòng","     C  Hieu chinh theo phong");
-        text(ui,tools,546,445,16,teal,408,true);
+        text(ui,tools,546,421,16,teal,408,true);
     }
-    if (view == View::Photo) {
-        text(ui,vi("KẾT QUẢ ẢNH","KET QUA ANH"),546,484,15,muted,288,true);
-        auto result = unsure ? vi("Chưa thể phân loại","Chua the phan loai") :
-                      vi("Nhóm ","Nhom ")+std::to_string(best.bin)+"   /   "+friendly(routes.name[best.bin]);
-        text(ui,result,546,523,23,ink,403,true);
+    cv::line(ui,{546,449},{953,449},Color(235,232,228));
+    if (photo) {
+        text(ui,vi("VÙNG NHẬN DIỆN","VUNG NHAN DIEN"),546,480,15,muted,365,true);
+        text(ui,known ? vi("Ô vuông giữa ảnh","O vuong giua anh") :
+                        vi("Thử ảnh rõ hơn, chỉ có một vật.","Thu anh ro hon, chi co mot vat."),
+             546,519,19,ink,405);
     } else {
-        text(ui,vi("SỐ LƯỢT ĐÃ GHI NHẬN","SO LUOT DA GHI NHAN"),546,478,14,muted,360,true);
+        text(ui,vi("SỐ LƯỢT ĐÃ GHI NHẬN","SO LUOT DA GHI NHAN"),546,474,14,muted,360,true);
         for (int i=1;i<=3;++i) {
-            int x=546+138*(i-1);
-            text(ui,friendly(routes.name[i]),x,507,15,muted,126);
-            text(ui,std::to_string(counts[i]),x,537,23,colors[i],126,true);
+            int pos=546+138*(i-1);
+            text(ui,friendly(routes.name[i]),pos,503,15,muted,126);
+            text(ui,std::to_string(counts[i]),pos,533,23,colors[i],126,true);
         }
     }
     auto hint = view==View::Live ?
-        (step ? vi("Giữ vật ở giữa, chiếm khoảng 2/3 khung hình.","Giu vat o giua, chiem khoang 2/3 khung hinh.") :
-                vi("Đã đếm. Lấy vật ra hoặc nhấn Space để bắt đầu lượt mới.","Da dem. Lay vat ra hoac nhan Space de bat dau luot moi.")) :
+        (armed ? vi("Giữ yên để tự chốt  •  Enter  Chốt khung hiện tại  •  Space  Lượt mới",
+                    "Giu yen de tu chot   /   Enter  Chot khung hien tai   /   Space  Luot moi") :
+                 vi("Đã chốt. Lấy vật ra hoặc nhấn Space để bắt đầu lượt mới.",
+                    "Da chot. Lay vat ra hoac nhan Space de bat dau luot moi.")) :
         view==View::Demo ? vi("Đang nhận diện chuỗi ảnh mẫu","Dang nhan dien chuoi anh mau") :
-                           vi("Mô hình đọc vùng vuông giữa ảnh","Mo hinh doc vung vuong giua anh");
+                           vi("Kết quả được tính một lần cho ảnh này.","Ket qua duoc tinh mot lan cho anh nay.");
     text(ui,hint,22,585,16,ink,760);
     text(ui,vi("Q / Esc   Thoát","Q / Esc   Thoat"),828,585,16,muted,158);
     return ui;

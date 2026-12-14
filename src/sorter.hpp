@@ -25,15 +25,22 @@ Decision strongest(const Scores &scores);
 
 class Gate {
   public:
-    Gate(float threshold, int stable_frames, int empty_frames);
-    int observe(Decision top); // Returns 1..3 only on the frame that accepts one item.
-    void next() { armed_ = true; previous_ = -1; count_ = 0; }
+    Gate(float threshold, int stable_frames, int empty_frames, bool adaptive = false);
+    // A snapshot is a deliberate single-frame decision. It never bypasses
+    // the threshold or reopens a locked item.
+    int observe(Decision top, bool snapshot = false);
+    void next() { armed_ = true; confirmed_ = {}; reset_streak(); }
     bool armed() const { return armed_; }
     int progress() const { return count_; }
+    int required() const;
+    Decision confirmed() const { return confirmed_; }
 
   private:
+    void reset_streak();
     float threshold_;
     int stable_frames_, empty_frames_;
-    bool armed_ = false;
+    bool adaptive_, armed_ = false, strong_ = true;
     int previous_ = -1, count_ = 0;
+    double sum_ = 0;
+    Decision confirmed_{};
 };

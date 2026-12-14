@@ -26,6 +26,6 @@ Các tệp `commons-*.jpg` lấy từ Wikimedia Commons. Từng dòng trong [ngu
 
 Tệp `du-lieu/nguon.csv` ghi đường dẫn ảnh phát hành, bộ nguồn, tên ảnh gốc, mã vùng được gán nhãn nếu có và tọa độ vùng cắt. Ảnh được xoay đúng chiều, cắt vùng vật hoặc vùng nền, thu về 224 × 224 và nén JPEG. Với ảnh TACO, vùng vật được tính theo polygon trên ảnh đúng chiều. Lớp nền gồm các vùng bàn và một số vùng trống ngoài trời.
 
-Các hàng có `background_file` là ảnh tăng cường chỉ dùng để huấn luyện. Vật được tách bằng polygon TACO, xoay và ghép lên một ảnh nền TrashNet trong tập học. Các cột cuối ghi nền, góc xoay, cạnh đích và vị trí đặt. Giữ ghi công cho cả hai nguồn đối với các ảnh ghép. Ảnh minh họa giao diện ở `docs/giao-dien.png` dùng ảnh bút `commons-15.jpg` của Phat14082005, CC BY-SA 4.0.
+Các hàng có `background_file` là ảnh tăng cường chỉ dùng để huấn luyện. Vật được tách bằng polygon TACO, xoay và ghép lên một ảnh nền TrashNet trong tập học. Các cột cuối ghi nền, góc xoay, cạnh đích và vị trí đặt. Giữ ghi công cho cả hai nguồn đối với các ảnh ghép. Ảnh minh họa giao diện ở `docs/giao-dien.png` dùng ảnh bút `commons-34.jpg` của Ranjithkumar Murugesan, [BALL PEN.jpg](https://commons.wikimedia.org/wiki/File:BALL_PEN.jpg), CC0.
 
 `PhanLoaiRac.tm` đóng gói lại nguyên các ảnh trong `du-lieu/train/` theo từng lớp. Bên trong tệp có bản ghi công, giấy phép và bảng SOURCES.csv ghép tên ảnh trong dự án Teachable Machine với ảnh nguồn tương ứng. Tên và nhãn hiệu xuất hiện trên bao bì thuộc chủ sở hữu tương ứng.

@@ -14,6 +14,10 @@ bin\phanloairac.exe --image du-lieu/test/giay/trashnet-paper83.jpg --show --log
 
 Bỏ cả `--log` và `--log-dir` để tắt ghi khi dùng dòng lệnh. Dùng `--eval du-lieu/test --csv` để xuất báo cáo đánh giá riêng ra màn hình.
 
+## Kết quả đã chốt
+
+Webcam tự chốt một lần cho mỗi lượt. Cột `diem` ghi điểm trung bình của các khung đã xác nhận. Khi nhấn Enter hoặc mở ảnh tĩnh, chương trình ghi điểm của chính khung được xét. Enter khi đã chốt không thêm dòng. Khi còn chờ và nhấn Enter trên khung không đủ điều kiện, chương trình ghi `tu_choi` và tiếp tục chờ. Ảnh thu nhỏ chỉ dùng để hiển thị trong phiên, không nằm trong CSV.
+
 ## Đọc một lượt
 
 | Cột | Ý nghĩa |

@@ -11,10 +11,15 @@ Scores classify(Model &model, const Routes &routes, const cv::Mat &input,
                 float *features = nullptr);
 cv::Mat webcam_crop(const cv::Mat &frame, int zoom);
 enum class View { Live, Demo, Photo };
+struct ResultView {
+    const Gate *gate = nullptr;
+    cv::Mat thumbnail;
+    bool declined = false;
+};
 cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &scores,
                     float threshold, View view, const std::array<int, 4> &counts, int step = 0,
                     const Calibration *profile = nullptr, int zoom = 0,
-                    cv::Mat ui = {});
+                    cv::Mat ui = {}, const ResultView &result = {});
 void draw_preview(cv::Mat &ui, const cv::Mat &frame);
 
 class WebcamSampler {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-#include "vision.hpp"
+#include "webcam.hpp"
 #include <opencv2/imgcodecs.hpp>
 #include <fstream>
 #include <stdexcept>
@@ -24,7 +24,7 @@ int main() {
     const auto now = WebcamSampler::Clock::time_point{};
     using namespace std::chrono_literals;
     check(sampler.due(full,false,now));
-    check(!sampler.due(full,true,now+90ms));
+    check(!sampler.due(full,true,now+59ms));
     check(!sampler.due(full,false,now+100ms));
     check(sampler.due(full,false,now+300ms));
     check(sampler.due(full,true,now+400ms));
@@ -59,4 +59,55 @@ int main() {
             check(!profile.paused());
         }
     }
+
+    cv::Mat pen=cv::imread(std::string("du-lieu/test/")+paths[1]);
+    cv::Mat sheet=cv::imread(std::string("du-lieu/test/")+paths[2]);
+    cv::Mat blank=cv::imread(std::string("du-lieu/test/")+paths[0]);
+    {
+        FrameWorker worker(model,routes);
+        auto buffer=pen.clone();
+        check(worker.submit(buffer));
+        sheet.copyTo(buffer);
+        check(!worker.submit(sheet)); // neither queue nor overwrite the first image
+        auto sample=worker.take(true);
+        check(sample && strongest(sample->scores).bin==1 && cv::norm(sample->image,pen)==0);
+        check(worker.idle() && !worker.take());
+    }
+    profile.reset();
+    Session session(routes,Run::Webcam,.85f,6,4,{},true);
+    Webcam stream(model,routes,session,profile);
+    stream.update(pen,now);
+    stream.update(sheet,now+1ms);
+    stream.snapshot(sheet); // Enter must not accept a pending pen prediction.
+    check(session.gate().confirmed().bin==2 && session.counts()[2]==1);
+    check(stream.view().thumbnail.size()==cv::Size(80,80));
+    stream.snapshot(pen);
+    check(!session.counts()[1] && session.counts()[2]==1);
+    stream.next();
+    check(stream.view().thumbnail.empty());
+    stream.snapshot(blank);
+    check(stream.view().declined && session.gate().armed());
+    stream.update(pen,now+1s);
+    stream.next(); // discard an outstanding prediction before a scene change
+    check(!session.gate().progress() && !session.gate().confirmed().bin);
+    for (int i=0;i<8;++i) {
+        auto time=now+(i+2)*1s;
+        const auto &sample=(i<4)?pen:blank;
+        stream.update(sample,time);
+        auto deadline=Webcam::Clock::now()+15s;
+        while (!stream.update(sample,time)) {
+            check(Webcam::Clock::now()<deadline);
+            std::this_thread::sleep_for(2ms);
+        }
+        check(session.gate().confirmed().bin==(i<3?0:1));
+        check(session.gate().armed()==(i<3 || i==7));
+    }
+    check(session.counts()[1]==1 && !stream.view().thumbnail.empty());
+    auto ui=camera_view(blank,routes,stream.scores(),.85f,View::Live,session.counts(),
+                        0,&profile,1,{},stream.view());
+    check(cv::norm(ui(cv::Rect(546,104,80,80)),stream.view().thumbnail)==0);
+    stream.next();
+    profile.toggle();
+    stream.calibrate(blank);
+    check(profile.step()==1 && !session.gate().progress());
 }

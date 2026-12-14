@@ -81,27 +81,42 @@ Decision strongest(const Scores &scores) {
     return {static_cast<int>(best - scores.begin()), *best};
 }
 
-Gate::Gate(float threshold, int stable_frames, int empty_frames)
-    : threshold_(threshold), stable_frames_(stable_frames), empty_frames_(empty_frames) {
+Gate::Gate(float threshold, int stable_frames, int empty_frames, bool adaptive)
+    : threshold_(threshold), stable_frames_(stable_frames), empty_frames_(empty_frames), adaptive_(adaptive) {
     if (!std::isfinite(threshold) || threshold <= 0.5f || threshold > 1 || stable_frames < 1 ||
         empty_frames < 1)
         throw std::invalid_argument("Can 0.5 < threshold <= 1 va so khung >= 1.");
 }
 
-int Gate::observe(Decision top) {
-    bool eligible = top.score >= threshold_ && (armed_ ? (top.bin >= 1 && top.bin <= 3) : top.bin == 0);
-    if (!eligible) {
-        previous_ = -1;
-        count_ = 0;
-        return 0;
-    }
-    count_ = previous_ == top.bin ? count_ + 1 : 1;
-    previous_ = top.bin;
-    if (count_ < (armed_ ? stable_frames_ : empty_frames_))
-        return 0;
-    bool sorting = armed_;
-    armed_ = !armed_;
+void Gate::reset_streak() {
     previous_ = -1;
     count_ = 0;
-    return sorting ? top.bin : 0;
+    sum_ = 0;
+    strong_ = true;
+}
+
+int Gate::required() const {
+    if (!armed_) return empty_frames_;
+    return adaptive_ && strong_ ? std::min(4,stable_frames_) : stable_frames_;
+}
+
+int Gate::observe(Decision top, bool snapshot) {
+    if (snapshot && !armed_) return 0;
+    bool eligible = top.score >= threshold_ && top.score <= 1.001f &&
+                    (armed_ ? visible_class(top.bin) : top.bin == 0);
+    if (snapshot || !eligible || previous_ != top.bin) reset_streak();
+    if (!eligible) return 0;
+    previous_ = top.bin;
+    ++count_;
+    sum_ += top.score;
+    strong_ = strong_ && top.score >= .95f;
+    if (!snapshot && count_ < required()) return 0;
+
+    // Clearing the scene re-arms the gate but leaves the last result visible.
+    // Only the next accepted item or an explicit reset changes that result.
+    const int accepted = armed_ ? top.bin : 0;
+    if (accepted) confirmed_ = {accepted, static_cast<float>(sum_/count_)};
+    armed_ = !armed_;
+    reset_streak();
+    return accepted;
 }

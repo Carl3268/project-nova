@@ -49,9 +49,9 @@ void csv_text(std::ostream &out, const std::string &value) {
 }
 
 Session::Session(const Routes &routes, Run run, float threshold, int stable, int empty,
-                 const fs::path &directory)
+                 const fs::path &directory, bool adaptive)
     : routes_(routes), run_(run), threshold_(threshold), stable_(stable), empty_(empty),
-      gate_(threshold, stable, empty) {
+      gate_(threshold, stable, empty, adaptive) {
     if (run == Run::Webcam) gate_.next();
     if (directory.empty()) return;
     fs::create_directories(directory);
@@ -73,21 +73,24 @@ Session::Session(const Routes &routes, Run run, float threshold, int stable, int
     std::cout << "CSV: " << file_.u8string() << std::endl;
 }
 
-int Session::observe(Decision top) {
+int Session::observe(Decision top, bool snapshot) {
     if (run_ == Run::Image) {
-        bool accepted = top.score >= threshold_ && top.bin >= 1 && top.bin <= 3;
-        if (accepted) ++counts_[top.bin];
-        record(Item{top}, accepted ? "da_nhan_dien" : "tu_choi");
-        return accepted ? top.bin : 0;
+        gate_.next();
+        snapshot = true;
     }
     const bool ready = gate_.armed();
-    int bin = gate_.observe(top);
-    if (bin) {
-        // A later confident decision supersedes an uncertain view of the same item.
+    if (snapshot && !ready) return 0;
+    int bin = gate_.observe(top,snapshot);
+    if (bin || snapshot) {
+        // Both the display and the journal read the same frozen result.
         rejected_.reset();
         uncertain_ = clear_ = 0;
-        ++counts_[bin];
-        record(Item{top}, "da_nhan_dien");
+        if (bin) {
+            ++counts_[bin];
+            record(Item{gate_.confirmed()}, "da_nhan_dien");
+        } else {
+            record(Item{top}, "tu_choi");
+        }
     } else if (ready && log_.is_open()) {
         const bool uncertain = top.bin >= 4 || top.score < threshold_;
         if (!uncertain) uncertain_ = 0;

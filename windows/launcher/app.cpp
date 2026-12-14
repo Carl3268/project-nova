@@ -312,7 +312,7 @@ void start(int id) {
             if (CommDlgExtendedError()) note(L"Không mở được hộp chọn ảnh.");
             return;
         }
-        setText(Output,L"Ảnh được xử lý trên máy. Nhấn Q hoặc Esc để quay lại.");
+        setText(Output,L"Kết quả ở đầu khung bên phải. Nhấn Q hoặc Esc để quay lại và xem kết quả ở đây.");
         return launch(wstring(L"--image \"")+filename.data()+L"\" --show"+logging);
     }
     BOOL valid=FALSE;
@@ -327,7 +327,7 @@ void start(int id) {
         return launch(L"--collect NOVA-mau "+std::to_wstring(index),pictures);
     }
     wstring args=L"--camera "+std::to_wstring(index);
-    setText(Output,L"Giữ vật ở giữa hình. Nhấn Z để đổi khung, C để lấy mẫu theo phòng. Dùng Space để chuyển lượt.");
+    setText(Output,L"Giữ vật ở giữa để tự chốt, hoặc nhấn Enter khi ảnh rõ. Space chuyển lượt. Z đổi khung. C hiệu chỉnh theo phòng.");
     launch(args+logging);
 }
 INT_PTR CALLBACK handler(HWND hwnd,UINT msg,WPARAM wp,LPARAM) {
@@ -341,7 +341,7 @@ INT_PTR CALLBACK handler(HWND hwnd,UINT msg,WPARAM wp,LPARAM) {
             SendDlgItemMessageW(hwnd,CameraID,EM_SETLIMITTEXT,2,0);
             setText(CameraID,L"0");
             CheckDlgButton(hwnd,AutoLog,BST_CHECKED);
-            setText(Output,L"Chọn Demo để xem ví dụ, hoặc Chọn ảnh để thử một ảnh có sẵn.\r\n\r\nVới webcam, đặt một vật ở giữa hình. Thử camera 1 nếu muốn đổi từ webcam laptop sang webcam USB.\r\n\r\nNhấn Q hoặc Esc để quay lại. Mở nhật ký để xem CSV.");
+            setText(Output,L"Chọn Demo để xem ví dụ, hoặc Chọn ảnh để thử một ảnh có sẵn.\r\n\r\nVới webcam, giữ vật ở giữa để tự chốt hoặc nhấn Enter để xét ngay khung đang xem. Chọn camera 1 nếu dùng webcam USB thứ hai.\r\n\r\nNhấn Q hoặc Esc để quay lại. Mở nhật ký để xem CSV.");
             return TRUE;
         }
         case WM_COMMAND: {

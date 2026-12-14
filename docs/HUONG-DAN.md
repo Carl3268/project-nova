@@ -6,6 +6,20 @@ Tài liệu này dùng đường dẫn tính từ thư mục gốc của dự á
 
 [Ghi nhật ký CSV](NHAT-KY.md) · [Đóng gói cho Windows](DONG-GOI.md)
 
+<a id="so-sanh-19"></a>
+## Đo thời gian chốt của bản 1.9
+
+Trên cùng máy Linux x86-64, mỗi bản chạy 3 vòng. Mỗi vòng dùng 3 ảnh vật trong `model/demo.txt`, mỗi vật bắt đầu một lượt mới. Đã nạp mô hình và chạy thử một ảnh nền trước khi bấm giờ. Chương trình phát lại từng ảnh vật trong RAM, chạy phân loại, xét điểm, vẽ giao diện và chờ theo nhịp của bản tương ứng đến khi bộ đếm tăng. Bản 1.8 xử lý đồng bộ, bản 1.9 dùng luồng nền. Cả hai dùng cùng trọng số và OpenVINO 2025.4.0 với hai luồng suy luận.
+
+| Trung vị từ khi đưa ảnh vào đến khi chốt | 1.8 | 1.9 |
+|---|---:|---:|
+| Bút | 2,17 s | 1,01 s |
+| Giấy | 2,12 s | 1,10 s |
+| Vở | 1,90 s | 1,09 s |
+| Cả 9 lượt | 2,12 s | 1,07 s |
+
+Cả 9 lượt mỗi bản đều chốt đúng trên ba ảnh này. Mỗi ảnh mẫu có điểm trên 95%, đủ để bản 1.9 chốt sau 4 lần. Phép đo chưa gồm khởi động, cảm biến webcam, hiển thị cửa sổ hệ điều hành hay nhiễu khi cầm vật. Thay đổi chủ yếu là thời gian để xác nhận một vật. Không thể suy ra tốc độ phân loại từng ảnh riêng lẻ hoặc độ chính xác trên camera thật từ các số này.
+
 <a id="so-sanh-18"></a>
 ## Tài nguyên của bản 1.8
 
@@ -98,7 +112,7 @@ Giữ thư mục `.venv` sau khi build vì chương trình liên kết với th�
 
 ## 4. Ý tưởng và thuật toán
 
-Bản 1.7 và 1.8 lấy đầu ra gộp của MobileNetV2 trong tệp TFLite và bỏ qua phần tính điểm cũ của bản 1.6. DINOv2 cung cấp thêm thông tin về cả ảnh và vùng giữa. Xem [dữ liệu và cách huấn luyện](../training/README.md).
+Các bản từ 1.7 đến 1.9 lấy đầu ra gộp của MobileNetV2 trong tệp TFLite và bỏ qua phần tính điểm cũ của bản 1.6. DINOv2 cung cấp thêm thông tin về cả ảnh và vùng giữa. Xem [dữ liệu và cách huấn luyện](../training/README.md).
 
 | Bước | Chương trình thực hiện |
 |---|---|
@@ -106,9 +120,10 @@ Bản 1.7 và 1.8 lấy đầu ra gộp của MobileNetV2 trong tệp TFLite và
 | Chuẩn hóa | Thu về RGB 224 × 224. MobileNetV2 dùng `pixel / 127.5 - 1`. DINOv2 dùng RGB chia 255, trừ trung bình và chia độ lệch chuẩn từng kênh. |
 | Tính điểm | Chuẩn hóa và ghép bốn nhóm đặc trưng, tính điểm bảy lớp bằng hồi quy logistic đa lớp và softmax. Tra `labels.txt` và `bins.txt` để sắp xếp nhãn. |
 | Hiệu chỉnh tùy chọn | So độ tương đồng cosin với bốn mẫu. Mẫu gần và tách rõ đối thủ mới có trọng số cao. Nếu mọi mẫu đều xa hoặc đồng điểm, giữ nguyên kết quả chung. Ngưỡng nhận nền nghiêm ngặt hơn ngưỡng vật. |
-| Lấy mẫu webcam | Cách nhau ít nhất 100 ms, hay 300 ms khi ảnh thu nhỏ 32 × 32 gần giống lần phân tích trước và chưa có chuỗi cần xác nhận. Thay đổi khung, hiệu chỉnh hoặc chuyển lượt sẽ đặt lại lịch. Màn hình xem trước cập nhật độc lập. |
-| Bắt đầu lượt | Webcam sẵn sàng ngay khi mở. Sau mỗi lượt đã tính, cần **6 khung liên tiếp** có nhãn nền trống đạt **0,85**, hoặc nhấn **Space** để bắt đầu lượt mới. |
-| Ghi nhận | Một trong ba nhãn hiển thị phải đứng đầu **8 khung liên tiếp**, mỗi khung đạt ít nhất **0,85**. Đổi nhãn hoặc tụt điểm sẽ ngắt chuỗi. Ảnh tĩnh chỉ xét một lần. |
+| Lấy mẫu webcam | Chỉ xử lý một ảnh tại một thời điểm. Đang xác nhận thì khoảng cách tối thiểu giữa hai lần gửi ảnh là 60 ms. Khi chưa có chuỗi cần xác nhận, dùng 100 ms nếu cảnh thay đổi và 300 ms khi gần như đứng yên. Tốc độ thực phụ thuộc camera và CPU. |
+| Chốt tự động | Chốt khi một trong ba nhãn hiển thị đứng đầu trong 4 khung liên tiếp đều đạt ít nhất 95%, hoặc đủ 6 khung liên tiếp đều đạt ít nhất 85%. Khi đổi nhãn hoặc không đạt ngưỡng, xét lại từ đầu. Điểm đã chốt là trung bình của chuỗi. |
+| Chốt thủ công | Enter chỉ xét khung đang hiển thị tại thời điểm nhấn phím. Kết quả từ khung cũ đang xử lý sẽ bị bỏ qua. Nếu chưa đủ tin cậy, không tăng bộ đếm. Ảnh tĩnh dùng cùng quy tắc một khung. |
+| Lượt sau | Sau khi chốt, máy giữ nguyên tên, điểm và ảnh nhỏ. Bốn khung nền trống liên tiếp đạt ngưỡng sẽ mở lượt tiếp theo và giữ kết quả trước tới khi chốt vật mới. Space chủ động xóa kết quả hiển thị và mở lượt mới. |
 
 **Các lệnh dùng trong lớp** chạy từ thư mục gốc. Trong gói Windows có sẵn, thay `windows.cmd` bằng `Chay.cmd`. Trên Linux dùng `./build/phanloairac`.
 
@@ -125,7 +140,7 @@ Bản 1.7 và 1.8 lấy đầu ra gộp của MobileNetV2 trong tệp TFLite và
 
 ## 5. Trình bày quy trình nhận diện
 
-Chạy **Demo**, sau đó đưa từng món vào webcam. Nhãn đứng đầu trong cả bảy lớp quyết định kết quả. Nếu lớp đó bị ẩn hoặc điểm dưới ngưỡng, màn hình báo **Chưa nhận diện**. Ba thanh điểm chỉ hiển thị ba lớp nên tổng có thể thấp hơn 100%. Điểm là tín hiệu xếp hạng, không bảo đảm tỷ lệ chính xác ngoài thực tế. Nhấn **Space** để chủ động chuyển lượt.
+Chạy **Demo**, rồi mở webcam và đưa từng món vào. Khi dòng **Đã chốt** xuất hiện, lấy vật ra để minh họa sự khác biệt giữa kết quả cố định phía trên và ba thanh điểm đang thay đổi. Nhấn **Enter** để kiểm tra một khung riêng trong lượt mới. Với `--stable N`, máy yêu cầu đúng N khung đạt ngưỡng khi tự chốt và tắt cơ chế chốt nhanh. Muốn dùng số khung của bản 1.8, đặt `--stable 8 --empty 6`.
 
 ## 6. Thay mô hình
 
@@ -163,7 +178,7 @@ Khi chạy `--image du-lieu/test/giay/trashnet-paper98.jpg`, bản 1.1 chọn đ
 | Hai vật xuất hiện cùng lúc, vật ngoài ba loại | Mô hình cho một nhãn cho cả khung. Nó có thể rất tự tin với vật lạ. Cho từng món vào vùng chụp và thử cả tay, bút hoặc chai ngoài tập học để quan sát lúc nào máy chọn nhầm. |
 | Mặt bạc vỏ bim bim hoặc giấy in nhiều màu | Trong bộ mới, 6/16 ảnh bao bì bị gán nhãn khác. Thu thêm cả mặt trước, mặt sau, dạng phẳng và vò, với nhiều nhãn hàng trên cùng vùng chụp. |
 | Ánh sáng đổi, vùng chụp tối, vật quá nhỏ hoặc bị bàn tay che | Chỉnh lại góc máy để vật nằm trong ô vuông. Thêm ảnh nền vùng chụp thật và ảnh các vật ở khoảng cách sẽ dùng. |
-| Máy cũ, tốc độ webcam thấp | Tám khung có thể mất nhiều thời gian hơn. Xem bộ đếm trên màn hình khi giữ vật yên. |
+| Máy cũ, tốc độ webcam thấp | Khi vật đã rõ, có thể nhấn Enter để xét ngay một khung. Xem bộ đếm trên màn hình khi giữ vật yên. |
 
 ## 8. Quyền truy cập, dữ liệu và giấy phép
 
@@ -189,6 +204,7 @@ Khi chạy `--image du-lieu/test/giay/trashnet-paper98.jpg`, bản 1.1 chọn đ
 | Tệp hoặc thư mục | Vai trò |
 |---|---|
 | `src/main.cpp` | Đọc tùy chọn, chạy webcam/ảnh/demo, đánh giá mô hình và điều phối chu kỳ. |
+| `src/frame_worker.hpp`, `src/webcam.hpp` | Xử lý một ảnh trên luồng nền, nhận kết quả và giữ ảnh nhỏ của lần chốt gần nhất. |
 | `src/vision.cpp`, `src/vision.hpp` | Cắt ảnh, chuẩn hóa RGB, hiển thị điểm và trạng thái. |
 | `engine/model.cpp`, `engine/model.hpp` | Đọc, kiểm tra và chạy MobileNetV2 và DINOv2 bằng OpenVINO C++. |
 | `src/calibration.hpp` | Lấy và so khớp bốn mẫu trong phiên webcam. |

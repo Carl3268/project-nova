@@ -13,10 +13,10 @@ enum class Run { Demo, Webcam, Image };
 class Session {
   public:
     Session(const Routes &routes, Run run, float threshold, int stable, int empty,
-            const std::filesystem::path &directory = {});
+            const std::filesystem::path &directory = {}, bool adaptive = false);
     Session(const Session &) = delete;
     Session &operator=(const Session &) = delete;
-    int observe(Decision top);
+    int observe(Decision top, bool snapshot = false);
     void next();
     void stop();
     const Gate &gate() const { return gate_; }

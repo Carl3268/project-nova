@@ -79,6 +79,38 @@ int main() {
             frames(s,3,4);
             check(s.counts()[3]==1, "can count a notebook after rejection");
         }
+        {
+            Session s(r,Run::Webcam,.85f,6,4,root,true);
+            frames(s,1,3,.99f);
+            check(!s.gate().confirmed().bin && s.gate().progress()==3,"too soon");
+            frames(s,2,1,.96f);
+            frames(s,2,3,1.f);
+            check(s.gate().confirmed().bin==2 && s.counts()[2]==1,"fast confirmation");
+            check(rows(s).at(0).find(",0.990000,")!=std::string::npos,"mean in CSV");
+            frames(s,1,10);
+            check(!s.observe({3,1.f},true) && s.gate().confirmed().bin==2,"lock protects against Enter");
+            frames(s,0,4);
+            check(s.gate().armed() && s.gate().confirmed().bin==2,"retain decision on clear");
+            frames(s,3,2,.99f);
+            frames(s,3,1,.89f);
+            frames(s,3,2,.99f);
+            check(s.gate().required()==6 && s.gate().confirmed().bin==2,"weak frame needs six");
+            check(s.observe({3,.98f})==3 && s.gate().confirmed().bin==3,"second result");
+            s.next();
+            check(!s.gate().confirmed().bin,"clear decision on manual next");
+            check(!s.observe({4,.999f},true) && !s.observe({1,.84f},true),"no forced guess");
+            check(s.gate().armed() && !s.gate().confirmed().bin,"ready after failed snapshot");
+            check(s.observe({1,.85f},true)==1 && s.gate().confirmed().bin==1,"inclusive snapshot");
+            check(rows(s).size()==5 && s.counts()[1]==1,"one log per decision");
+            Session fixed(r,Run::Webcam,.85f,8,6);
+            frames(fixed,1,7,.99f);
+            check(!fixed.counts()[1] && fixed.observe({1,.99f})==1,"honor explicit stable count");
+            Session strict(r,Run::Webcam,.98f,6,4,{},true);
+            frames(strict,3,3,.99f);
+            frames(strict,3,1,.97f);
+            frames(strict,3,3,.99f);
+            check(!strict.counts()[3],"respect custom threshold and interrupted streaks");
+        }
         std::ostringstream cell;
         csv_text(cell, " =a,\"b\"");
         check(cell.str() == "\"' =a,\"\"b\"\"\"", "quote and neutralize formulas");
