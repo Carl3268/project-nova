@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MIT
 string(RANDOM LENGTH 12 id)
-set(dir "${CMAKE_CURRENT_BINARY_DIR}/photo test ${id}")
+set(dir "${CMAKE_CURRENT_BINARY_DIR}/Nhật ký ${id}")
 file(MAKE_DIRECTORY "${dir}")
-configure_file("${ROOT}/du-lieu/test/giay/trashnet-paper83.jpg" "${dir}/photo 01.jpg" COPYONLY)
-execute_process(COMMAND "${APP}" --image "${dir}/photo 01.jpg" --log-dir "${dir}"
+configure_file("${ROOT}/du-lieu/test/giay/trashnet-paper83.jpg" "${dir}/Tờ giấy 01.jpg" COPYONLY)
+execute_process(COMMAND "${APP}" --image "${dir}/Tờ giấy 01.jpg" --log-dir "${dir}"
                 WORKING_DIRECTORY "${ROOT}" RESULT_VARIABLE status ERROR_VARIABLE diagnostics)
 if(NOT status EQUAL 0)
   message(FATAL_ERROR "Photo failed: ${diagnostics}")

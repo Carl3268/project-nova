@@ -58,6 +58,11 @@ def build(work, cv, ov, out):
     test_env = dict(os.environ)
     test_env['PATH'] = os.pathsep.join([str(cv_bin), str(ov_bin), test_env['PATH']])
     run('ctest', '--test-dir', build_dir, '-C', 'Release', '--output-on-failure', env=test_env)
+    version = (WIN / 'VERSION').read_text().strip()
+    app = build_dir / 'Release' / 'phanloairac.exe'
+    actual = subprocess.check_output([str(app), '--version'], env=test_env, text=True)
+    if actual.strip() != f'N.O.V.A. {version} Final':
+        raise RuntimeError('C++ executable and release version do not match')
     runtime = work / 'runtime'
     run('cmake', f'-DAPP={build_dir}/Release/phanloairac.exe',
         f'-DCV_DLL={cv_bin}/opencv_world4110.dll', f'-DCV_LICENSES={cv}/build/etc/licenses',

@@ -3,6 +3,7 @@
 #include <opencv2/imgcodecs.hpp>
 #include <fstream>
 #include <stdexcept>
+#include <vector>
 
 namespace {
 void check(bool value) {
@@ -15,6 +16,11 @@ int main() {
     auto routes = Routes::read(labels,bins);
     Model model("model/model_unquant.tflite",routes.classes);
     check(model.has_features());
+    std::vector<unsigned char> webp;
+    const auto source=cv::imread("du-lieu/test/vo/commons-206.jpg");
+    check(cv::imencode(".webp",source,webp,{cv::IMWRITE_WEBP_QUALITY,101}));
+    auto decoded=cv::imdecode(webp,cv::IMREAD_COLOR);
+    check(!decoded.empty() && cv::norm(decoded,source)==0);
     const char *paths[] = {"nen_trong/fond-75.jpg", "but/commons-34.jpg",
                            "giay/trashnet-paper83.jpg", "vo/commons-206.jpg", "sach/book-0.jpg"};
     check(routes.objects()==4 && routes.name[4]=="sach");
@@ -55,9 +61,9 @@ int main() {
             }
         }
         if (!pass) {
-            check(profile.paused() && profile.active());
+            check(profile.paused() && !profile.active());
             profile.capture({});
-            check(!profile.paused());
+            check(!profile.paused() && profile.active());
         }
     }
 
@@ -113,12 +119,12 @@ int main() {
     check(profile.step()==1 && !session.gate().progress());
     for (int i=1;i<profile.size();++i)
         stream.calibrate(cv::imread(std::string("du-lieu/test/")+paths[i]));
-    check(profile.complete() && profile.active());
+    check(profile.complete() && !profile.active());
     auto done=camera_view(blank,routes,stream.scores(),.85f,View::Live,session.counts(),
                           0,&profile,1,{},stream.view());
     check(done.size()==ui.size());
     stream.calibrate(blank);
-    check(!profile.paused());
+    check(!profile.paused() && profile.active());
     auto book=cv::imread(std::string("du-lieu/test/")+paths[4]);
     stream.update(pen,now+12s);
     stream.update(book,now+12001ms);
@@ -132,6 +138,9 @@ int main() {
     check(stream.view().learning && stream.view().sample_failed && !profile.notebooks());
     stream.learn_notebook(cv::imread(std::string("du-lieu/test/")+paths[3]));
     check(stream.view().learning && !stream.view().sample_failed && profile.notebooks()==1);
+    const auto notebook=cv::imread(std::string("du-lieu/test/")+paths[3]);
+    stream.learn_notebook(notebook);
+    check(stream.view().repeated && profile.notebooks()==1);
     check(!stream.update(book,now+15s));
     stream.snapshot(book);
     check(!session.gate().confirmed().bin && !session.counts()[3]);
@@ -139,7 +148,7 @@ int main() {
                            0,&profile,1,{},stream.view());
     check(learn.size()==ui.size());
     stream.next();
-    check(!stream.view().learning && session.gate().armed());
+    check(!stream.view().learning && !stream.view().repeated && session.gate().armed());
     stream.snapshot(book);
     check(session.gate().confirmed().bin==4 && session.counts()[4]==2);
 }

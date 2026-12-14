@@ -34,7 +34,9 @@ struct Options {
 };
 
 void help() {
-    std::cout << "phanloairac --collect DIR [camera_index]\n"
+    std::cout << "N.O.V.A. " NOVA_VERSION " Final\n"
+                 "phanloairac --version\n"
+                 "phanloairac --collect DIR [camera_index]\n"
                  "phanloairac [--camera N] [--model DIR]\n"
                  "phanloairac --image FILE [--show] | --demo [--show] | --eval DIR [--csv]\n"
                  "  --log          save demo/webcam/photo results to Documents/NOVA/Nhat-ky (Windows) or nhat-ky\n"
@@ -53,6 +55,22 @@ int integer(const std::string &s) {
     if (used != s.size() || v < 0 || v > 10000)
         throw std::invalid_argument("So nguyen nam ngoai 0..10000.");
     return v;
+}
+
+// The narrow Windows argv can lose characters in Vietnamese paths.
+fs::path path_argument(int index, const char *fallback) {
+#ifdef _WIN32
+    int count = 0;
+    auto args = CommandLineToArgvW(GetCommandLineW(),&count);
+    if (args) {
+        fs::path result = index<count ? fs::path(args[index]) : fs::path(fallback);
+        LocalFree(args);
+        return result;
+    }
+#else
+    (void)index;
+#endif
+    return fs::path(fallback);
 }
 
 Options options(int argc, char **argv) {
@@ -77,14 +95,8 @@ Options options(int argc, char **argv) {
                 o.mode = Mode::Demo;
             else {
                 o.mode = arg == "--image" ? Mode::Image : Mode::Evaluate;
-                o.input = value();
-#ifdef _WIN32
-                // Keep Unicode paths intact, even if the active console code page is ASCII.
-                int n = 0;
-                auto wide = CommandLineToArgvW(GetCommandLineW(), &n);
-                if (wide && i < n) o.input = wide[i];
-                if (wide) LocalFree(wide);
-#endif
+                auto arg_path = value();
+                o.input = path_argument(i,arg_path.c_str());
             }
         } else if (arg == "--show")
             o.show = true;
@@ -93,7 +105,11 @@ Options options(int argc, char **argv) {
         else if (arg == "--log" || arg == "--log-dir") {
             if (!o.log_dir.empty())
                 throw std::invalid_argument("Chi chon mot noi ghi CSV.");
-            o.log_dir = arg == "--log" ? default_log_dir() : fs::path(value());
+            if (arg == "--log") o.log_dir = default_log_dir();
+            else {
+                auto arg_path = value();
+                o.log_dir = path_argument(i,arg_path.c_str());
+            }
             if (o.log_dir.empty()) throw std::invalid_argument("Thieu thu muc ghi CSV.");
         } else if (arg == "--model")
             o.model_dir = value();
@@ -135,8 +151,15 @@ cv::Mat read_image(const fs::path &file) {
 }
 
 bool closed(const std::string &title, int key) {
-    return key == 'q' || key == 'Q' || key == 27 ||
-           cv::getWindowProperty(title, cv::WND_PROP_VISIBLE) < 1;
+    if (key=='q' || key=='Q' || key==27) return true;
+    try {
+        return cv::getWindowProperty(title,cv::WND_PROP_VISIBLE) < 1;
+    } catch (const cv::Exception &error) {
+        // Some native backends remove the window immediately on clicking X.
+        if (error.code==cv::Error::StsNullPtr || error.code==cv::Error::StsBadArg)
+            return true;
+        throw;
+    }
 }
 
 int demo(Model &model, const Routes &routes, const Options &o) {
@@ -159,9 +182,7 @@ int demo(Model &model, const Routes &routes, const Options &o) {
         if (!relative.empty() && relative.back() == '\r')
             relative.pop_back();
         auto path = o.model_dir / relative;
-        auto frame = cv::imread(path.string(), cv::IMREAD_COLOR);
-        if (frame.empty())
-            throw std::runtime_error("Khong doc duoc anh demo: " + path.string());
+        auto frame = read_image(path);
         auto scores = classify(model, routes, frame);
         auto best = strongest(scores);
         std::cout << (routes.visible(best.bin) ? routes.name[best.bin] : "Chua nhan dien");
@@ -194,7 +215,7 @@ int demo(Model &model, const Routes &routes, const Options &o) {
 
 int evaluate(Model &model, const Routes &routes, const Options &o) {
     int matrix[max_classes][max_classes]{}, total = 0;
-    const std::set<std::string> formats = {".jpg", ".jpeg", ".png", ".bmp", ".ppm"};
+    const std::set<std::string> formats = {".jpg", ".jpeg", ".png", ".bmp", ".ppm", ".webp"};
     if (o.csv)
         std::cout << "tep,nhan_that,du_doan,diem,dat_nguong,dung\n";
     for (int real = 0; real < routes.classes; ++real) {
@@ -213,9 +234,11 @@ int evaluate(Model &model, const Routes &routes, const Options &o) {
         std::sort(files.begin(), files.end());
         for (const auto &file : files) {
             auto d = strongest(classify(model, routes, read_image(file)));
-            ++matrix[real][d.score >= o.threshold ? d.bin : 0];
+            const bool passes = d.score >= o.threshold;
+            const int output = passes && routes.visible(d.bin) ? d.bin : 0;
+            const int expected = routes.visible(real) ? real : 0;
+            ++matrix[real][output];
             ++total;
-            bool passes = d.score >= o.threshold;
             if (o.csv) {
                 csv_text(std::cout, file.lexically_relative(o.input).generic_u8string());
                 std::cout << ',';
@@ -223,7 +246,7 @@ int evaluate(Model &model, const Routes &routes, const Options &o) {
                 std::cout << ',';
                 csv_text(std::cout, routes.name[d.bin]);
                 std::cout << ',' << std::fixed << std::setprecision(8) << d.score << ','
-                          << passes << ',' << (real == d.bin) << '\n';
+                          << passes << ',' << (expected == output) << '\n';
             }
         }
     }
@@ -355,14 +378,23 @@ int collect(const fs::path &base, int index) {
         auto file = dir / (std::to_string(++count) + ".jpg");
         cv::Mat sample;
         cv::resize(roi, sample, {224,224});
-        if (!cv::imwrite(file.string(),sample))
-            throw std::runtime_error("Khong luu duoc anh.");
+        std::vector<unsigned char> data;
+        if (!cv::imencode(".jpg",sample,data))
+            throw std::runtime_error("Khong ma hoa duoc anh.");
+        std::ofstream output(file,std::ios::binary);
+        output.write(reinterpret_cast<const char*>(data.data()),static_cast<std::streamsize>(data.size()));
+        output.close();
+        if (!output) throw std::runtime_error("Khong luu duoc anh.");
         feedback = "Da luu " + std::to_string(count) + " / " + names[key-'0'];
     }
     throw std::runtime_error("Mat hinh webcam.");
 }
 
 int main(int argc, char **argv) {
+    if (argc == 2 && std::string(argv[1]) == "--version") {
+        std::cout << "N.O.V.A. " NOVA_VERSION " Final\n";
+        return 0;
+    }
     if (argc == 2 && std::string(argv[1]) == "--help") {
         help();
         return 0;
@@ -370,7 +402,7 @@ int main(int argc, char **argv) {
     try {
         cv::setNumThreads(1);
         if ((argc == 3 || argc == 4) && std::string(argv[1]) == "--collect")
-            return collect(argv[2], argc == 4 ? integer(argv[3]) : 0);
+            return collect(path_argument(2,argv[2]), argc == 4 ? integer(argv[3]) : 0);
         auto o = options(argc, argv);
         Gate(o.threshold, o.stable, o.empty); // Validate before opening any device.
         std::ifstream labels(o.model_dir / "labels.txt"), map(o.model_dir / "bins.txt");

@@ -304,7 +304,7 @@ void start(int id) {
         pick.lStructSize=sizeof(pick);
         pick.hwndOwner=window;
         pick.lpstrTitle=L"Chọn ảnh có một vật ở giữa";
-        pick.lpstrFilter=L"Ảnh JPG, PNG, BMP\0*.jpg;*.jpeg;*.png;*.bmp\0\0";
+        pick.lpstrFilter=L"Ảnh JPG, PNG, BMP, WebP\0*.jpg;*.jpeg;*.png;*.bmp;*.webp\0\0";
         pick.lpstrFile=filename.data();
         pick.nMaxFile=static_cast<DWORD>(filename.size());
         pick.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;
@@ -375,7 +375,8 @@ int selfTest() {
         if (fs::exists(dir/L"model") || fs::exists(dir/L"du-lieu"))
             throw std::runtime_error("Unexpected capture data");
         extract(dir,Brain);
-        if (fs::exists(dir/L"du-lieu") || fs::file_size(dir/L"model/dinov2.bin")!=44111828)
+        if (fs::exists(dir/L"du-lieu") || fs::file_size(dir/L"model/dinov2.bin")!=44111828 ||
+            fs::file_size(dir/L"model/school.bin")!=77856 || fs::file_size(dir/L"model/cover.bin")!=9732)
             throw std::runtime_error("Unexpected model data");
         extract(dir,Photos);
         const auto exe=dir/L"bin/phanloairac.exe";

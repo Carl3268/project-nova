@@ -1,10 +1,20 @@
 # N.O.V.A. — Neural Object Vision and Analysis
 
-**Nhận diện đồ dùng học tập qua webcam hoặc ảnh trên máy** · C++17 · OpenCV · OpenVINO
+**2.0 Final · Nhận diện đồ dùng học tập qua webcam hoặc ảnh trên máy** · C++17 · OpenCV · OpenVINO
 
-**[Tải NOVA.exe cho Windows x64 · 1.11.0](https://github.com/Carl3268/project-nova/releases/download/v1.11.0/NOVA.exe)** · [SHA-256](https://github.com/Carl3268/project-nova/releases/download/v1.11.0/NOVA.exe.sha256) · [Mã nguồn](src/)
+**[Tải NOVA.exe cho Windows x64 · 2.0.0](https://github.com/Carl3268/project-nova/releases/download/v2.0.0/NOVA.exe)** · [SHA-256](https://github.com/Carl3268/project-nova/releases/download/v2.0.0/NOVA.exe.sha256) · [Mã nguồn](src/)
 
-N.O.V.A. nhận diện **Bút, Giấy, Vở và Sách** trên máy tính, không cần kết nối mạng khi chạy. Bản 1.11 xét nhiều khung hình trên webcam và kiểm tra thêm dấu hiệu bìa vở khi Sách hoặc Giấy đang dẫn đầu. Bạn có thể dạy máy nhớ một quyển cụ thể bằng phím **V**.
+N.O.V.A. nhận diện **Bút, Giấy, Vở và Sách** trên máy tính, không cần kết nối mạng khi chạy. Bản 2.0 xét nhiều khung hình trên webcam và kiểm tra thêm dấu hiệu bìa vở khi Sách hoặc Giấy đang dẫn đầu. Bạn có thể dạy máy nhớ một quyển cụ thể bằng phím **V**.
+
+## Chạy nhanh trên Windows
+
+1. Tải **NOVA.exe**, mở tệp và chọn **Demo** để thử bốn nhóm đồ dùng.
+2. Chọn **Mở webcam**. Giữ một vật trong ô giữa hình cho đến khi hiện **Đã chốt**. Nhấn **Space** để chuyển lượt hoặc **Q** để thoát.
+3. Nếu bìa vở bị nhầm, nhấn **V** ở từng góc rồi nhấn **Space**. Có thể dùng **Chọn ảnh** để nhận diện từ tệp JPG, PNG, BMP hoặc WebP.
+
+Máy chạy nhận diện ngoại tuyến. Nếu Windows báo thiếu MSVCP hoặc VCRUNTIME, cài [Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe). [Xác minh bản tải](docs/DONG-GOI.md#kiểm-tra-một-bản-đã-tải) · [Kết quả thử nghiệm](#kiểm-tra-khi-hình-ảnh-dao-động)
+
+![Bản 2.0 chốt kết quả Sách khi phát lại ảnh kiểm tra trên Linux](docs/giao-dien.png)
 
 ## Đưa vật vào khung
 
@@ -20,7 +30,7 @@ N.O.V.A. nhận diện **Bút, Giấy, Vở và Sách** trên máy tính, không
 Thử nhận diện tự động trước. Nếu máy thường xuyên nhầm cùng một quyển, mở **Webcam** và làm theo ba bước sau.
 
 1. Giữ mặt trước quyển vở trong ô, nhấn **V** khi ảnh rõ. Máy tạm dừng đếm.
-2. Có thể lật mặt sau hoặc xoay ngang và nhấn **V** cho từng góc. Máy nhớ tối đa ba góc gần nhất. Nếu máy báo thử lại, đưa bìa gần hơn.
+2. Có thể lật mặt sau hoặc xoay ngang và nhấn **V** cho từng góc. Máy nhớ tối đa ba góc khác nhau. Nhấn lặp lại ở cùng một góc không chiếm thêm chỗ. Nếu máy báo thử lại, đưa bìa gần hơn.
 3. Nhấn **Space** rồi đưa vật vào để thử. Máy tự xử lý các khung mới. Các lượt đã ghi trước đó được giữ nguyên.
 
 Máy chỉ giữ đặc trưng trong RAM. Nhấn **R**, đổi mức phóng bằng **Z** hoặc đóng webcam để xóa mẫu. Chỉ dùng **V** khi đang cầm vở. Mẫu đưa nhầm có thể ảnh hưởng đến những vật có bìa tương tự. Để hiệu chỉnh cả phòng và các loại vật, xem phím **C** bên dưới.
@@ -35,7 +45,7 @@ Máy chỉ giữ đặc trưng trong RAM. Nhấn **R**, đổi mức phóng bằ
 | Đổi vật | Chờ máy nhận nền trống hoặc đổi vật rồi nhấn **Space**. Nhấn Enter lần nữa khi đã khóa sẽ không cộng thêm lượt. |
 | Xét ảnh có sẵn | Chọn **Chọn ảnh**. Ảnh được xét một lần. Nhấn **Q** để về cửa sổ chính và xem lại kết quả. |
 
-Nếu máy chưa chốt, thử đưa vật gần hơn và giữ rõ các cạnh. Ảnh thu nhỏ chỉ tồn tại trong RAM. Bản 1.11 vẫn giới hạn hai luồng suy luận trên CPU. Máy tiếp tục cập nhật hình khi AI làm việc và không xếp hàng các khung cũ.
+Nếu máy chưa chốt, thử đưa vật gần hơn và giữ rõ các cạnh. Ảnh thu nhỏ chỉ tồn tại trong RAM. Bản 2.0 vẫn giới hạn hai luồng suy luận trên CPU. Máy tiếp tục cập nhật hình khi AI làm việc và không xếp hàng các khung cũ.
 
 [Thời gian chốt của bản 1.8 và 1.9](docs/HUONG-DAN.md#so-sanh-19)
 
@@ -47,19 +57,7 @@ Nếu máy chưa chốt, thử đưa vật gần hơn và giữ rõ các cạnh.
 
 Hiệu chỉnh là tùy chọn. Trong lúc lấy mẫu, máy tạm dừng đếm và chỉ giữ đặc trưng ảnh trong RAM. **C** hủy khi đang lấy mẫu. **R**, đổi mức zoom hoặc đóng webcam sẽ xóa mẫu. Nút **Thu mẫu** ở cửa sổ chính là chức năng khác, dùng để lưu ảnh phục vụ huấn luyện sau này.
 
-## Chạy thử trong một phút
-
-Mở **NOVA.exe** và chọn một cách thử. Nếu Windows báo thiếu MSVCP hoặc VCRUNTIME, cài [Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe).
-
-| Nút | Cách dùng |
-|---|---|
-| **Demo** | Chạy mô hình trên chín ảnh mẫu. Khi xem hết, mỗi nhóm được ghi nhận một lần. |
-| **Chọn ảnh** | Mở một ảnh JPG, PNG hoặc BMP. Đặt một vật ở giữa ảnh vì mô hình chỉ xem vùng vuông chính giữa. |
-| **Mở webcam** | Thử camera 0 trước. Đưa từng món vào giữa hình rồi lấy ra. Nếu nền khó nhận diện, đổi vật rồi nhấn **Space** để bắt đầu lượt mới. |
-
-Nhấn **Q** hoặc **Esc** để trở về. Bật **Tự lưu CSV khi nhận diện** và chọn **Mở nhật ký** sau khi kết thúc để xem bảng kết quả.
-
-![Bản 1.11 chốt kết quả Sách khi phát lại ảnh kiểm tra trên Linux](docs/giao-dien.png)
+Nếu dùng webcam USB, nhập số camera bên cạnh nút **Chọn ảnh**. Thử 0 trước rồi 1 nếu chưa đúng camera. Để xem lại kết quả, bật **Tự lưu CSV khi nhận diện** trước khi chạy và chọn **Mở nhật ký** sau khi nhấn **Q** hoặc **Esc**.
 
 ## Đọc kết quả
 
@@ -73,9 +71,9 @@ N.O.V.A. chỉ hiển thị bốn trong tám lớp, nên các thanh có thể c�
 
 ## Kiểm tra khi hình ảnh dao động
 
-Từ 498 ảnh có nhãn, chương trình tạo mỗi ảnh một chuỗi 8 khung bằng cách dịch chuyển, xoay, phóng nhẹ và thay đổi độ sáng. Hai phiên bản nhận cùng đầu vào và đều không dùng mẫu cá nhân. Các lượt bỏ qua vẫn nằm trong mẫu số.
+Từ 498 ảnh có nhãn, chương trình tạo mỗi ảnh một chuỗi 8 khung bằng cách dịch chuyển, xoay, phóng nhẹ và thay đổi độ sáng. Hai phiên bản nhận cùng đầu vào và đều không dùng mẫu cá nhân. Khi chạy lại trên Linux, bản 2.0 cho cùng nhãn và cùng khung chốt với 1.11 ở cả 498 lượt. Các lượt bỏ qua vẫn nằm trong mẫu số.
 
-| Vật | Chốt đúng ở 1.10 | Chốt đúng ở 1.11 |
+| Vật | Chốt đúng ở 1.10 | Chốt đúng ở 2.0 |
 |---|---:|---:|
 | Bút | 90/108 | 99/108 |
 | Giấy | 66/91 | 70/91 |
@@ -84,11 +82,11 @@ Từ 498 ảnh có nhãn, chương trình tạo mỗi ảnh một chuỗi 8 khun
 | Tổng có vật | 261/338 | **286/338** |
 | Bỏ qua đúng nền hoặc vật ngoài nhóm | 159/160 | 159/160 |
 
-Cả hai bản chốt sai 7 lần. Ở bản 1.11, 3 vở bị gọi là bút, 2 giấy bị gọi là sách, 1 sách bị gọi là giấy và 1 vật ngoài nhóm bị gọi là bút. Có 6 lượt vở chưa chốt. Bộ này gồm cả ảnh ghép và đã được dùng để chọn tham số. Đây là phép thử mô phỏng, chưa đo trên webcam thật. [Kết quả từng chuỗi](training/motion-1.11.csv) · [Cách chạy lại](training/README.md)
+Cả hai bản chốt sai 7 lần. Ở bản 2.0, 3 vở bị gọi là bút, 2 giấy bị gọi là sách, 1 sách bị gọi là giấy và 1 vật ngoài nhóm bị gọi là bút. Có 6 lượt vở chưa chốt. Bộ này gồm cả ảnh ghép và đã được dùng để chọn tham số. Đây là phép thử mô phỏng, chưa đo trên webcam thật. [Kết quả từng chuỗi](training/motion-1.11.csv) · [Cách chạy lại](training/README.md)
 
 ## Kết quả trên ảnh tĩnh
 
-Bản 1.11 giữ nguyên kết quả chốt của 1.10 trên 125 và 161 ảnh trong hai bảng dưới đây. Một ảnh đúng phải được chốt đúng nhãn ở ngưỡng **85%**. Ảnh bị bỏ qua vẫn tính trong mẫu số. Các bảng dùng chương trình C++ trên Linux, chưa hiệu chỉnh theo phòng. Ảnh được tách theo mã nguồn trước khi học. Nhóm phát triển đã xem kết quả để cải tiến mô hình. Những số này chỉ phản ánh các bộ ảnh đã chọn.
+Bản 2.0 giữ nguyên kết quả chốt của 1.10 trên 125 và 161 ảnh trong hai bảng dưới đây. Một ảnh đúng phải được chốt đúng nhãn ở ngưỡng **85%**. Ảnh bị bỏ qua vẫn tính trong mẫu số. Các bảng dùng chương trình C++ trên Linux, chưa hiệu chỉnh theo phòng. Ảnh được tách theo mã nguồn trước khi học. Nhóm phát triển đã xem kết quả để cải tiến mô hình. Những số này chỉ phản ánh các bộ ảnh đã chọn.
 
 ### 125 ảnh bổ sung
 
@@ -116,13 +114,20 @@ Chọn **Kiểm tra 161 ảnh** hoặc chạy `--eval-all`. Các số bên dư�
 
 Trên 52 ảnh thật khác của bản 1.7, bản 1.10 chốt đúng 21/21 bút, 15/15 giấy và bỏ qua 16/16 cảnh phòng. Một số vật nhỏ trong bộ ảnh ghép khó nhận hơn trước. [Chi tiết huấn luyện và các giới hạn](training/README.md) · [Kết quả từng ảnh](training/results-1.10.csv)
 
+## Thay đổi trong 2.0 Final
+
+- Giữ nguyên trọng số và các ngưỡng mặc định của 1.11. Sửa lỗi làm tròn khiến một số ngưỡng tùy chỉnh từ chối chuỗi điểm bằng đúng ngưỡng.
+- Khi hiệu chỉnh theo phòng, bộ mẫu mới chỉ có hiệu lực sau khi nhấn **Space** ở bước cuối. Nhấn **C** trước đó để hủy và giữ bộ cũ.
+- Hỗ trợ chọn ảnh WebP, đồng thời xử lý đường dẫn ảnh và nhật ký có dấu trên Windows.
+- Cột `dung` của `--eval ... --csv` phản ánh quyết định sau khi áp dụng ngưỡng và ẩn các nhãn loại trừ. Với một vật cần nhận diện, dự đoán đúng nhưng chưa chốt được tính là bỏ sót.
+
 ## Học lại mô hình và phát triển
 
-Bấm **Thu mẫu** rồi nhấn **1** để lưu ảnh bút, **2** cho giấy, **3** cho vở, **4** cho sách. Mở [PhanLoaiRac.tm](https://github.com/Carl3268/project-nova/blob/v1.11.0/PhanLoaiRac.tm) trong Teachable Machine để thử huấn luyện trên 535 ảnh gốc. Để tự thử cả bốn vật, tạo thêm lớp `sach` và đưa ảnh sách của bạn vào. [Nguồn và giấy phép ảnh](du-lieu/nguon.csv).
+Bấm **Thu mẫu** rồi nhấn **1** để lưu ảnh bút, **2** cho giấy, **3** cho vở, **4** cho sách. Mở [PhanLoaiRac.tm](https://github.com/Carl3268/project-nova/blob/v2.0.0/PhanLoaiRac.tm) trong Teachable Machine để thử huấn luyện trên 535 ảnh gốc. Để tự thử cả bốn vật, tạo thêm lớp `sach` và đưa ảnh sách của bạn vào. [Nguồn và giấy phép ảnh](du-lieu/nguon.csv).
 
-Ứng dụng mặc định dùng thêm DINOv2 và trọng số [học bằng Python](training/README.md). Tệp `.tm` và bản TensorFlow.js cũ vẫn được giữ riêng. Mô hình xuất trực tiếp bằng Teachable Machine có thể cho kết quả khác ứng dụng 1.11.
+Ứng dụng mặc định dùng thêm DINOv2 và trọng số [học bằng Python](training/README.md). Tệp `.tm` và bản TensorFlow.js cũ vẫn được giữ riêng. Mô hình xuất trực tiếp bằng Teachable Machine có thể cho kết quả khác ứng dụng 2.0.
 
-Chọn **Xuất dự án cho VS Code** để lấy mã nguồn và thư mục chạy sẵn. Bản xuất có 161 ảnh kiểm tra. Tải [kho đầy đủ](https://github.com/Carl3268/project-nova/tree/v1.11.0) để có thêm ảnh huấn luyện, tệp Teachable Machine và TensorFlow.js. Mở thư mục vừa xuất trong VS Code, chọn **Terminal → Run Task** hoặc chạy trong PowerShell.
+Chọn **Xuất dự án cho VS Code** để lấy mã nguồn và thư mục chạy sẵn. Bản xuất có 161 ảnh kiểm tra. Tải [kho đầy đủ](https://github.com/Carl3268/project-nova/tree/v2.0.0) để có thêm ảnh huấn luyện, tệp Teachable Machine và TensorFlow.js. Mở thư mục vừa xuất trong VS Code, chọn **Terminal → Run Task** hoặc chạy trong PowerShell.
 
 ```powershell
 .\Chay.cmd --demo --show

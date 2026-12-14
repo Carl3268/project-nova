@@ -1,4 +1,6 @@
-# Huấn luyện và đánh giá N.O.V.A. 1.11
+# Huấn luyện và đánh giá N.O.V.A. 2.0 Final
+
+Bản 2.0 dùng nguyên bộ trọng số 1.11. Trên Linux, khi chạy lại [498 chuỗi](motion-1.11.csv), kết quả chốt và số khung của mỗi lượt khớp với dữ liệu 1.11. Tên cột `chot_1.11` và `khung_1.11` được giữ để đối chiếu trực tiếp với bảng gốc. Cả 498 ảnh tĩnh có cùng nhãn đứng đầu và cùng trạng thái đạt ngưỡng với 1.11. Trong báo cáo `--eval --csv`, cột `dung` của bản 2.0 phản ánh quyết định cuối cùng, kể cả trường hợp máy bỏ qua ảnh.
 
 ## Nhận biết bìa vở
 

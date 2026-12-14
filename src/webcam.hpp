@@ -63,7 +63,7 @@ class Webcam {
         const int id=strongest(shot.scores).bin;
         view_.learning=true;
         view_.sample_failed=id<2 || id>4;
-        if (!view_.sample_failed) profile_.remember(shot.features);
+        if (!view_.sample_failed) view_.repeated=!profile_.remember(shot.features);
     }
 
     void next() {
@@ -72,7 +72,7 @@ class Webcam {
         sampler_.reset();
         scores_={};
         view_.thumbnail.release();
-        view_.learning=view_.sample_failed=false;
+        view_.learning=view_.sample_failed=view_.repeated=false;
         view_.declined=false;
         submitted_=false;
     }

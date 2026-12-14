@@ -40,6 +40,9 @@ class Calibration {
     void capture(const Features &features) {
         if (!paused()) return;
         if (complete()) {
+            // Space commits the five samples. Until then C can still cancel.
+            samples_ = pending_;
+            ready_ = true;
             toggle();
             return;
         }
@@ -50,17 +53,17 @@ class Calibration {
             }
         }
         duplicate_ = false;
-        pending_[step_] = features;
-        if (++step_ == size_) {
-            samples_ = pending_;
-            ready_ = true;
-        }
+        pending_[step_++] = features;
     }
     int notebooks() const { return used_; }
-    void remember(const Features &features) {
+    bool remember(const Features &features) {
+        // Key repeat must not evict distinct views of the same notebook.
+        for (int i=0; i<used_; ++i)
+            if (similarity(features,notebook_[i]) > .985f) return false;
         notebook_[cursor_] = features;
         cursor_ = (cursor_+1) % capacity;
         used_ = std::min(capacity,used_+1);
+        return true;
     }
     Scores adjust(const Features &features, Scores scores) const {
         scores = adjust_room(features,scores);

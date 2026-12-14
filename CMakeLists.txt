@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(PhanLoaiRac VERSION 1.11.0 LANGUAGES CXX)
+project(PhanLoaiRac VERSION 2.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -38,6 +38,7 @@ if(WITH_CAMERA)
   target_link_libraries(vision PUBLIC Threads::Threads sorter waste_model ${OpenCV_LIBS})
   add_executable(phanloairac src/main.cpp)
   target_link_libraries(phanloairac PRIVATE vision)
+  target_compile_definitions(phanloairac PRIVATE NOVA_VERSION="${PROJECT_VERSION}")
   if(WIN32)
     target_link_libraries(vision PRIVATE gdi32 user32)
     target_link_libraries(phanloairac PRIVATE shell32)
@@ -49,6 +50,13 @@ if(WITH_CAMERA)
     target_link_libraries(test_webcam PRIVATE vision)
     add_test(NAME webcam_replay COMMAND test_webcam)
     set_tests_properties(webcam_replay PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    add_test(NAME program_version COMMAND phanloairac --version)
+    set_tests_properties(program_version PROPERTIES PASS_REGULAR_EXPRESSION "${PROJECT_VERSION} Final")
+    foreach(test IN ITEMS threshold invalid)
+      add_test(NAME cli_${test} COMMAND ${CMAKE_COMMAND}
+        -DAPP=$<TARGET_FILE:phanloairac> -DROOT=${PROJECT_SOURCE_DIR} -DMODE=${test}
+        -P ${PROJECT_SOURCE_DIR}/tests/check_cli.cmake)
+    endforeach()
     add_test(NAME full_evaluation COMMAND phanloairac --eval-all)
     set_tests_properties(full_evaluation PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
       PASS_REGULAR_EXPRESSION "Bo qua dung: 23/24")

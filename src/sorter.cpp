@@ -157,13 +157,16 @@ int Gate::vote(Scores &scores, float minimum) {
     for (int i=std::max(0,count_-4); i<count_; ++i)
         strong_ = strong_ && recent_[i][id] >= std::max(.90f,minimum);
     const int n = std::min(count_,required());
-    scores.fill(0.f);
+    // Summing six equal floats in float can round the mean below the
+    // inclusive cutoff and introduce variance in a perfectly steady scene.
+    std::array<double,max_classes> totals{};
     int wins = 0;
     for (int i=count_-n; i<count_; ++i) {
         wins += strongest(recent_[i]).bin == id;
-        for (int j=0; j<max_classes; ++j) scores[j] += recent_[i][j];
+        for (int j=0; j<max_classes; ++j) totals[j] += recent_[i][j];
     }
-    for (float &p : scores) p /= n;
+    for (int j=0; j<max_classes; ++j)
+        scores[j] = static_cast<float>(totals[j]/n);
     // One noisy prediction is tolerated. Never confirm an older object
     // while a different object is taking the lead.
     if (n < required() || scores[id] < minimum || wins < n-1 ||
@@ -171,12 +174,13 @@ int Gate::vote(Scores &scores, float minimum) {
     // Printed covers can alternate between book and sheet as the webcam moves.
     // For these two rivals, discount a volatile six-frame lead by one SD.
     if (!strong_ && objects_==4 && (id==2 || id==4)) {
-        float variance = 0.f;
+        const double mean = totals[id]/n;
+        double variance = 0.;
         for (int i=0; i<n; ++i) {
-            const float deviation = recent_[i][id] - scores[id];
+            const double deviation = recent_[i][id] - mean;
             variance += deviation * deviation;
         }
-        if (scores[id] - std::sqrt(variance/n) < minimum) return 0;
+        if (mean - std::sqrt(variance/n) < minimum) return 0;
     }
     confirmed_ = {id, scores[id]};
     armed_ = false;

@@ -15,7 +15,7 @@ struct ResultView {
     const Gate *gate = nullptr;
     cv::Mat thumbnail;
     bool declined = false;
-    bool learning = false, sample_failed = false;
+    bool learning = false, sample_failed = false, repeated = false;
 };
 cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &scores,
                     float threshold, View view, const Counts &counts, int step = 0,

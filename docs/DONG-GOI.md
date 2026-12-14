@@ -1,6 +1,6 @@
 # Tạo và kiểm tra NOVA.exe
 
-Chỉ cần chạy thử? Tải [NOVA.exe cho Windows x64](https://github.com/Carl3268/project-nova/releases/download/v1.11.0/NOVA.exe) và mở **Demo**. Phần dưới dành cho người muốn tạo lại ứng dụng hoặc kiểm tra cách phát hành.
+Chỉ cần chạy thử? Tải [NOVA.exe cho Windows x64](https://github.com/Carl3268/project-nova/releases/download/v2.0.0/NOVA.exe) và mở **Demo**. Phần dưới dành cho người muốn tạo lại ứng dụng hoặc kiểm tra cách phát hành.
 
 ## Biên dịch từ mã nguồn
 
@@ -10,7 +10,7 @@ Dùng Windows x64, Visual Studio 2022 với **Desktop development with C++** và
 py -3.12 windows/build.py --download
 ```
 
-Lệnh trên tải OpenCV 4.11.0 từ GitHub và wheel OpenVINO 2025.4.0 từ PyPI vào thư mục tạm, đối chiếu SHA-256 của cả hai trước khi giải nén. Ứng dụng dùng CPU. Trình đóng gói chạy CTest, kiểm tra nội dung nhúng và chạy demo trong gói. Kết quả là `dist/NOVA.exe` và `dist/NOVA.exe.sha256`. Nếu thư mục đã có bản cũ, dùng `--out dist/lan-2` để giữ nguyên bản đó.
+Lệnh trên tải OpenCV 4.11.0 từ GitHub và wheel OpenVINO 2025.4.0 từ PyPI vào thư mục tạm, đối chiếu SHA-256 của cả hai trước khi giải nén. Ứng dụng dùng CPU. Trình đóng gói chạy CTest, đối chiếu phiên bản chương trình, manifest và hộp thoại với `windows/VERSION`, kiểm tra nội dung nhúng và chạy demo trong gói. Kết quả là `dist/NOVA.exe` và `dist/NOVA.exe.sha256`. Nếu thư mục đã có bản cũ, dùng `--out dist/lan-2` để giữ nguyên bản đó.
 
 Để tự chuẩn bị SDK và build ngoại tuyến, giải nén tệp Windows chính thức của OpenCV, giữ cả `build` và `sources`. Giải nén nguyên wheel OpenVINO vào một thư mục có cả `openvino` và `openvino-2025.4.0.dist-info`. Lệnh ví dụ dùng hai thư mục này
 

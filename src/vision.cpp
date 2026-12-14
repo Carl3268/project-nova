@@ -157,6 +157,7 @@ cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &sc
     auto source = view == View::Live ? "WEBCAM" : view == View::Photo ? vi("ẢNH","ANH") :
                   "DEMO   " + std::to_string(step) + " / " + std::to_string(routes.demo_frames());
     if (view==View::Live) source += zoom==1 ? "   1.5x" : zoom==2 ? "   2x" : "   1x";
+    text(ui,"2.0 FINAL",679,31,16,paper,121,true);
     text(ui,source,836,31,16,Color(185,224,68),150,true);
 
     draw_preview(ui,frame);
@@ -165,6 +166,7 @@ cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &sc
         cv::rectangle(ui,{522,82,456,5},teal,cv::FILLED);
         text(ui,vi("HỌC NHANH  /  VỞ","HOC NHANH  /  VO"),546,127,16,teal,404,true);
         text(ui,result.sample_failed ? vi("Thử lại gần hơn","Thu lai gan hon") :
+             result.repeated ? vi("Đã có góc này","Da co goc nay") :
              vi("Đã nhớ bìa vở","Da nho bia vo"),546,185,31,ink,406,true);
         text(ui,vi("Số góc đã nhớ   ","So goc da nho   ")+std::to_string(profile->notebooks())+" / 3",
              546,232,18,muted,406);
@@ -205,7 +207,7 @@ cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &sc
         text(ui,vi("Tạm dừng đếm và ghi nhật ký.","Tam dung dem va ghi nhat ky."),546,448,17,muted,406);
         text(ui,vi("Mẫu chỉ dùng trong phiên này.","Mau chi dung trong phien nay."),546,479,17,muted,406);
         text(ui,vi("Không lưu ảnh webcam.","Khong luu anh webcam."),546,510,17,muted,406);
-        text(ui,done ? vi("Space   Bắt đầu nhận diện","Space   Bat dau nhan dien") :
+        text(ui,done ? vi("Space   Áp dụng và bắt đầu       C   Hủy","Space   Ap dung va bat dau       C   Huy") :
                        vi("Space   Lấy mẫu       C   Hủy","Space   Lay mau       C   Huy"),22,585,16,ink,760);
         text(ui,vi("Q / Esc   Thoát","Q / Esc   Thoat"),828,585,16,muted,158);
         return ui;

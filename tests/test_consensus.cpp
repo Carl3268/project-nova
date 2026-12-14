@@ -50,4 +50,16 @@ int main() {
     g.next();
     for (int i=0;i<5;++i) check(!vote(3,.75f));
     check(vote(3,.75f)==3);
+    // Inclusive custom limits, including those not exactly representable in float.
+    for (int percent=51; percent<=100; ++percent) {
+        const float threshold=percent/100.f;
+        for (int id=1; id<=4; ++id) {
+            g.next();
+            const int frames=threshold>=.9f ? 4 : 6;
+            for (int i=1; i<frames; ++i) check(!vote(id,threshold,threshold));
+            check(vote(id,threshold,threshold)==id && g.confirmed().score==threshold);
+            g.next();
+            for (int i=0;i<8;++i) check(!vote(id,threshold-.005f,threshold));
+        }
+    }
 }

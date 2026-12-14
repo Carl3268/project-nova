@@ -48,7 +48,11 @@ def resources(data):
 def verify(exe, package, runtime):
     resource = resources(exe.read_bytes())
     check(b'asInvoker' in resource(24, 1), 'Manifest')
-    for name in ('Mở nhật ký', 'Chọn ảnh'):
+    version = (Path(__file__).resolve().parents[1] / "VERSION").read_text().strip()
+    check(f'version="{version}.0"'.encode() in resource(24, 1), 'Manifest version')
+    check((version + ' Final').encode('utf-16le') in resource(16, 1), 'Product version')
+    caption = version.rsplit('.', 1)[0] + ' Final'
+    for name in ('Mở nhật ký', 'Chọn ảnh', 'Mở webcam', caption):
         check(name.encode('utf-16le') in resource(5, 100), 'Missing Unicode dialog control')
     payload = resource(10, 10)
     check(payload == (package / 'payload.bin').read_bytes(), 'Embedded data mismatch')

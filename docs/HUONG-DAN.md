@@ -39,7 +39,7 @@ So sánh đầu ra C++ trên 153 ảnh đi kèm, 52 ảnh thật để riêng v�
 
 ## 1. Hiệu chỉnh và thu mẫu
 
-**Hiệu chỉnh nhanh trong webcam** dùng phím **C**. Chọn độ phóng với **Z** trước khi hiệu chỉnh. Nhấn **Space** mỗi lần đổi cảnh theo thứ tự không cầm vật, bút, giấy rời, vở đóng bìa, sách có tựa đề rõ. Cất sách rồi nhấn **Space** để bắt đầu đếm. **R**, đổi độ phóng hoặc đóng cửa sổ sẽ xóa các mẫu. Khi đang lấy mẫu, nhấn **C** để hủy và giữ lại bộ mẫu trước nếu có. Chế độ này chỉ giữ năm vector đặc trưng trong RAM. Không có ảnh nào được ghi ra đĩa.
+**Hiệu chỉnh nhanh trong webcam** dùng phím **C**. Chọn độ phóng với **Z** trước khi hiệu chỉnh. Nhấn **Space** mỗi lần đổi cảnh theo thứ tự không cầm vật, bút, giấy rời, vở đóng bìa, sách có tựa đề rõ. Cất sách rồi nhấn **Space** để bắt đầu đếm. **R**, đổi độ phóng hoặc đóng cửa sổ sẽ xóa các mẫu. Khi đang lấy mẫu, nhấn **C** để hủy và giữ lại bộ mẫu trước nếu có. Bộ mới chỉ thay thế bộ cũ sau lần nhấn Space cuối. Chế độ này chỉ giữ các vector đặc trưng trong RAM. Không có ảnh nào được ghi ra đĩa.
 
 Trong **Thu mẫu**, dùng **1** cho bút, **2** cho giấy rời, **3** cho vở và **4** cho sách. Mỗi lần bấm lưu vùng giữa khung hình thành ảnh 224 × 224 trong `Pictures/NOVA-mau`. Bấm Q để kết thúc. Ảnh thu thêm chỉ có tác dụng sau khi huấn luyện lại.
 
@@ -131,12 +131,13 @@ Các bản từ 1.7 lấy đầu ra gộp của MobileNetV2 trong tệp TFLite v
 
 | Lệnh | Tác dụng |
 |---|---|
+| `windows.cmd --version` | In phiên bản chương trình mà không mở camera. |
 | `windows.cmd --demo` | Chạy mô hình thật trên chuỗi ảnh tĩnh nền → bút → nền → giấy → nền → vở → nền → sách → nền. Mỗi ảnh giữ nguyên trong nhiều khung mô phỏng. |
 | `windows.cmd --demo --show` | Hiển thị chuỗi nói trên giao diện giống chế độ webcam. |
 | `windows.cmd --image du-lieu/test/giay/trashnet-paper98.jpg` | In bốn điểm hiển thị cho một ảnh. Thêm `--show` để xem giao diện. |
 | `windows.cmd --eval-all` | Xét 161 ảnh thuộc ba bộ với một lần nạp mô hình. |
 | `windows.cmd --eval du-lieu/test` | Đếm số đúng ở ngưỡng đã chọn và số ảnh bỏ qua đúng. |
-| `windows.cmd --eval du-lieu/test-moi --csv > ket-qua.csv` | Xuất từng ảnh với các cột `tep,nhan_that,du_doan,diem,dat_nguong,dung`. Hai cờ cuối dùng 1 hoặc 0. Điểm nằm từ 0 đến 1. Chọn tên tệp mới mỗi lần muốn giữ báo cáo cũ. Trong Excel, chọn Data → From Text/CSV, dấu phân cách là dấu phẩy. |
+| `windows.cmd --eval du-lieu/test-moi --csv > ket-qua.csv` | Xuất từng ảnh với các cột `tep,nhan_that,du_doan,diem,dat_nguong,dung`. Cột `du_doan` giữ nhãn có điểm cao nhất. `dat_nguong` cho biết điểm có đạt ngưỡng hay không. Từ 2.0, `dung` bằng 1 khi máy chốt đúng vật hoặc bỏ qua đúng một ảnh nền hay lớp ẩn. Cột này bằng 0 khi chốt nhầm hoặc bỏ sót vật. Điểm nằm từ 0 đến 1. Chọn tên tệp mới mỗi lần muốn giữ báo cáo cũ. Trong Excel, chọn Data → From Text/CSV, dấu phân cách là dấu phẩy. |
 | `windows.cmd --camera 1` | Thử camera USB hoặc camera thứ hai. |
 | `windows.cmd --threshold 0.90 --stable 10 --empty 6` | Yêu cầu nhiều bằng chứng hơn trước khi ghi nhận. Máy có thể bỏ qua nhiều vật hơn. |
 
@@ -220,7 +221,7 @@ Khi chạy `--image du-lieu/test/giay/trashnet-paper98.jpg`, bản 1.1 chọn đ
 | `PhanLoaiRac.tm`, `du-lieu/train/`, `du-lieu/test/`, `du-lieu/test-moi/` | Dự án huấn luyện, toàn bộ ảnh đã chuẩn bị và ảnh kiểm tra riêng. |
 | `windows/` | Menu chạy, hướng dẫn nhanh, cấu hình build OpenCV và mã đóng gói bản Windows. |
 | `docs/so-sanh.csv` | Kết quả và dấu vân tay SHA-256 cho 108 ảnh khi chạy từng phiên bản. |
-| `model/` | TFLite và TensorFlow.js của bản 1.6, DINOv2, school.bin và cover.bin cho bản 1.11, nhãn, mã lớp và danh sách ảnh demo. |
+| `model/` | TFLite và TensorFlow.js của bản 1.6, DINOv2, school.bin và cover.bin cho bản 2.0, nhãn, mã lớp và danh sách ảnh demo. |
 | `du-lieu/nguon.csv`, `NOTICE.md`, `licenses/` | Nguồn từng ảnh, phép biến đổi, nguồn trọng số và các giấy phép. |
 
 ### Cách huấn luyện bản 1.1
