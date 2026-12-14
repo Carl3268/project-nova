@@ -10,6 +10,7 @@
 #include <numeric>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace fs = std::filesystem;
 namespace {
@@ -44,7 +45,7 @@ void normalize(float *v, int n) {
 struct Model::Impl {
     ov::InferRequest request, dino;
     bool hybrid = false;
-    std::array<std::array<float, dims+1>, 7> head{};
+    std::vector<std::array<float, dims+1>> head;
 
     std::shared_ptr<ov::Model> read_backbone(ov::Core &core, const fs::path &dir) {
         constexpr std::size_t bytes = 44111828, chunk = 9000000;
@@ -66,8 +67,9 @@ struct Model::Impl {
         return core.read_model(xml, weights);
     }
 
-    void load_school(ov::Core &core, const fs::path &dir) {
-        read_exact(dir/"school.bin", head.data(), sizeof(head));
+    void load_school(ov::Core &core, const fs::path &dir, int classes) {
+        head.resize(classes);
+        read_exact(dir/"school.bin", head.data(), head.size()*sizeof(head[0]));
         auto net = read_backbone(core, dir);
         if (net->inputs().size()!=1 || net->outputs().size()!=1 ||
             net->input().get_shape()!=ov::Shape{1,3,224,224} ||
@@ -102,32 +104,36 @@ struct Model::Impl {
         }
         normalize(v,mobile);
         for (float *part : {cls,all,center}) normalize(part,channels);
-        for (int i=0; i<7; ++i)
+        const int classes = static_cast<int>(head.size());
+        for (int i=0; i<classes; ++i)
             scores[i] = 1.6f * std::inner_product(v, v+dims, head[i].data()+1, head[i][0]);
-        float peak = *std::max_element(scores,scores+7), sum=0;
-        for (int i=0; i<7; ++i) sum += scores[i] = std::exp(scores[i]-peak);
-        for (int i=0; i<7; ++i) scores[i] /= sum;
+        float peak = *std::max_element(scores,scores+classes), sum=0;
+        for (int i=0; i<classes; ++i) sum += scores[i] = std::exp(scores[i]-peak);
+        for (int i=0; i<classes; ++i) scores[i] /= sum;
     }
 };
 
 Model::Model(const char *path, int classes) : impl_(std::make_unique<Impl>()) {
-    if (classes != 4 && classes != 5 && classes != 7)
-        throw std::invalid_argument("Can 4, 5 hoac 7 nhan.");
+    if (classes != 4 && classes != 5 && classes != 7 && classes != 8)
+        throw std::invalid_argument("Can 4, 5, 7 hoac 8 nhan.");
     ov::Core core;
     const auto dir = fs::path(path).parent_path();
     if (fs::exists(dir/"school.bin") || fs::exists(dir/"dinov2.xml")) {
-        if (classes!=7) throw std::runtime_error("Bo nhan NOVA can 7 lop.");
-        impl_->load_school(core, dir);
+        if (classes!=7 && classes!=8) throw std::runtime_error("Bo nhan NOVA can 7 hoac 8 lop.");
+        impl_->load_school(core, dir, classes);
     }
     auto network = core.read_model(path);
     if (network->inputs().size() != 1 || network->outputs().size() != 1)
         throw std::runtime_error("Can model gom mot dau vao va mot dau ra.");
     const auto input = network->input();
     const auto output = network->output();
+    // In hybrid mode we bypass the original seven-way Teachable Machine
+    // classifier. school.bin determines the number of output classes.
+    const int mobile_outputs = impl_->hybrid ? 7 : classes;
     const ov::PartialShape image_shape{1, 224, 224, 3};
     if (!input.get_partial_shape().compatible(image_shape) ||
         input.get_element_type() != ov::element::f32 ||
-        !output.get_partial_shape().compatible(ov::PartialShape{1, classes}) ||
+        !output.get_partial_shape().compatible(ov::PartialShape{1, mobile_outputs}) ||
         output.get_element_type() != ov::element::f32)
         throw std::runtime_error("Can model Float32 RGB [1,224,224,3] -> [1,so nhan].");
     network->reshape(image_shape);

@@ -55,7 +55,7 @@ def verify(exe, package, runtime):
     files = collect(runtime)
     check(not any(n.startswith(('du-lieu/train/', 'model/tfjs/')) or n == 'PhanLoaiRac.tm'
                   for n in files), 'Training assets in the runtime package')
-    check(sum(n.startswith('du-lieu/test') and n.endswith('.jpg') for n in files) == 153,
+    check(sum(n.startswith('du-lieu/test') and n.endswith('.jpg') for n in files) == 161,
           'Missing evaluation files')
     cursor = 0
     for row in (package / 'files.inc').read_text(encoding='ascii').splitlines():

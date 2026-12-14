@@ -9,7 +9,7 @@ Tài liệu này dùng đường dẫn tính từ thư mục gốc của dự á
 <a id="so-sanh-19"></a>
 ## Đo thời gian chốt của bản 1.9
 
-Trên cùng máy Linux x86-64, mỗi bản chạy 3 vòng. Mỗi vòng dùng 3 ảnh vật trong `model/demo.txt`, mỗi vật bắt đầu một lượt mới. Đã nạp mô hình và chạy thử một ảnh nền trước khi bấm giờ. Chương trình phát lại từng ảnh vật trong RAM, chạy phân loại, xét điểm, vẽ giao diện và chờ theo nhịp của bản tương ứng đến khi bộ đếm tăng. Bản 1.8 xử lý đồng bộ, bản 1.9 dùng luồng nền. Cả hai dùng cùng trọng số và OpenVINO 2025.4.0 với hai luồng suy luận.
+Trên cùng máy Linux x86-64, mỗi bản chạy 3 vòng. Mỗi vòng dùng 3 ảnh vật trong `model/demo.txt` của bản 1.9, mỗi vật bắt đầu một lượt mới. Đã nạp mô hình và chạy thử một ảnh nền trước khi bấm giờ. Chương trình phát lại từng ảnh vật trong RAM, chạy phân loại, xét điểm, vẽ giao diện và chờ theo nhịp của bản tương ứng đến khi bộ đếm tăng. Bản 1.8 xử lý đồng bộ, bản 1.9 dùng luồng nền. Cả hai dùng cùng trọng số và OpenVINO 2025.4.0 với hai luồng suy luận.
 
 | Trung vị từ khi đưa ảnh vào đến khi chốt | 1.8 | 1.9 |
 |---|---:|---:|
@@ -39,15 +39,15 @@ So sánh đầu ra C++ trên 153 ảnh đi kèm, 52 ảnh thật để riêng v�
 
 ## 1. Hiệu chỉnh và thu mẫu
 
-**Hiệu chỉnh nhanh trong webcam** dùng phím **C**. Chọn độ phóng với **Z** trước khi hiệu chỉnh. Nhấn **Space** mỗi lần đổi cảnh theo thứ tự không cầm vật, bút, giấy rời, vở đóng bìa. Cất vở rồi nhấn **Space** để bắt đầu đếm. **R**, đổi độ phóng hoặc đóng cửa sổ sẽ xóa các mẫu. Khi đang lấy mẫu, nhấn **C** để hủy và giữ lại bộ mẫu trước nếu có. Chế độ này chỉ giữ bốn vector đặc trưng trong RAM. Không có ảnh nào được ghi ra đĩa.
+**Hiệu chỉnh nhanh trong webcam** dùng phím **C**. Chọn độ phóng với **Z** trước khi hiệu chỉnh. Nhấn **Space** mỗi lần đổi cảnh theo thứ tự không cầm vật, bút, giấy rời, vở đóng bìa, sách có tựa đề rõ. Cất sách rồi nhấn **Space** để bắt đầu đếm. **R**, đổi độ phóng hoặc đóng cửa sổ sẽ xóa các mẫu. Khi đang lấy mẫu, nhấn **C** để hủy và giữ lại bộ mẫu trước nếu có. Chế độ này chỉ giữ năm vector đặc trưng trong RAM. Không có ảnh nào được ghi ra đĩa.
 
-Trong **Thu mẫu**, dùng **1** cho bút, **2** cho giấy rời và **3** cho vở. Mỗi lần bấm lưu vùng giữa khung hình thành ảnh 224 × 224 trong `Pictures/NOVA-mau`. Bấm Q để kết thúc. Ảnh thu thêm chỉ có tác dụng sau khi huấn luyện lại.
+Trong **Thu mẫu**, dùng **1** cho bút, **2** cho giấy rời, **3** cho vở và **4** cho sách. Mỗi lần bấm lưu vùng giữa khung hình thành ảnh 224 × 224 trong `Pictures/NOVA-mau`. Bấm Q để kết thúc. Ảnh thu thêm chỉ có tác dụng sau khi huấn luyện lại.
 
-Dùng Chrome hoặc Edge mở [Teachable Machine](https://teachablemachine.withgoogle.com/train), chọn **Open project from file** và mở `PhanLoaiRac.tm`. Thêm ảnh vào các lớp `but`, `giay`, `vo`. Giữ bốn lớp còn lại để mô hình có thể nhận ra các trường hợp cần bỏ qua. Bấm **Train Model**, thử trên vật chưa dùng khi học, rồi xuất theo mục 6.
+Dùng Chrome hoặc Edge mở [Teachable Machine](https://teachablemachine.withgoogle.com/train), chọn **Open project from file** và mở `PhanLoaiRac.tm`. Tệp này có bảy lớp gốc. Để tự thử cả bốn loại đồ dùng, thêm lớp `sach` ở cuối và bổ sung ảnh cho `but`, `giay`, `vo`, `sach`. Giữ bốn lớp còn lại để mô hình có thể nhận ra các trường hợp cần bỏ qua. Bấm **Train Model**, thử trên vật chưa dùng khi học, rồi xuất theo mục 6.
 
 Để hạn chế nhầm lẫn, hãy chụp cả bìa, gáy, vở mở và giấy rời trên cùng mặt bàn. Với bút, lấy trọn thân bút và thay đổi góc đặt. Tách các vật và buổi chụp dùng kiểm tra trước khi tăng cường dữ liệu.
 
-![Giao diện nhận diện bút](giao-dien.png)
+![Giao diện nhận diện sách](giao-dien.png)
 
 ## 2. Cài đặt và tự biên dịch trên Windows 11 x64
 
@@ -112,16 +112,16 @@ Giữ thư mục `.venv` sau khi build vì chương trình liên kết với th�
 
 ## 4. Ý tưởng và thuật toán
 
-Các bản từ 1.7 đến 1.9 lấy đầu ra gộp của MobileNetV2 trong tệp TFLite và bỏ qua phần tính điểm cũ của bản 1.6. DINOv2 cung cấp thêm thông tin về cả ảnh và vùng giữa. Xem [dữ liệu và cách huấn luyện](../training/README.md).
+Các bản từ 1.7 lấy đầu ra gộp của MobileNetV2 trong tệp TFLite và bỏ qua phần tính điểm cũ của bản 1.6. DINOv2 cung cấp thêm thông tin về cả ảnh và vùng giữa. Xem [dữ liệu và cách huấn luyện](../training/README.md).
 
 | Bước | Chương trình thực hiện |
 |---|---|
 | Đọc ảnh | Cắt ô vuông ở giữa có cạnh bằng cạnh ngắn chia cho mức phóng. Webcam mặc định 1,5×, ảnh tĩnh 1×. Màn hình hiển thị đúng vùng được phân loại. |
 | Chuẩn hóa | Thu về RGB 224 × 224. MobileNetV2 dùng `pixel / 127.5 - 1`. DINOv2 dùng RGB chia 255, trừ trung bình và chia độ lệch chuẩn từng kênh. |
-| Tính điểm | Chuẩn hóa và ghép bốn nhóm đặc trưng, tính điểm bảy lớp bằng hồi quy logistic đa lớp và softmax. Tra `labels.txt` và `bins.txt` để sắp xếp nhãn. |
-| Hiệu chỉnh tùy chọn | So độ tương đồng cosin với bốn mẫu. Mẫu gần và tách rõ đối thủ mới có trọng số cao. Nếu mọi mẫu đều xa hoặc đồng điểm, giữ nguyên kết quả chung. Ngưỡng nhận nền nghiêm ngặt hơn ngưỡng vật. |
+| Tính điểm | Chuẩn hóa và ghép bốn nhóm đặc trưng, tính điểm tám lớp bằng hồi quy logistic đa lớp và softmax. Tra `labels.txt` và `bins.txt` để sắp xếp nhãn. |
+| Hiệu chỉnh tùy chọn | So độ tương đồng cosin với năm mẫu. Mẫu gần và tách rõ đối thủ mới có trọng số cao. Nếu mọi mẫu đều xa hoặc đồng điểm, giữ nguyên kết quả chung. Ngưỡng nhận nền nghiêm ngặt hơn ngưỡng vật. |
 | Lấy mẫu webcam | Chỉ xử lý một ảnh tại một thời điểm. Đang xác nhận thì khoảng cách tối thiểu giữa hai lần gửi ảnh là 60 ms. Khi chưa có chuỗi cần xác nhận, dùng 100 ms nếu cảnh thay đổi và 300 ms khi gần như đứng yên. Tốc độ thực phụ thuộc camera và CPU. |
-| Chốt tự động | Chốt khi một trong ba nhãn hiển thị đứng đầu trong 4 khung liên tiếp đều đạt ít nhất 95%, hoặc đủ 6 khung liên tiếp đều đạt ít nhất 85%. Khi đổi nhãn hoặc không đạt ngưỡng, xét lại từ đầu. Điểm đã chốt là trung bình của chuỗi. |
+| Chốt tự động | Chốt khi một trong bốn nhãn hiển thị đứng đầu trong 4 khung liên tiếp đều đạt ít nhất 95%, hoặc đủ 6 khung liên tiếp đều đạt ít nhất 85%. Khi đổi nhãn hoặc không đạt ngưỡng, xét lại từ đầu. Điểm đã chốt là trung bình của chuỗi. |
 | Chốt thủ công | Enter chỉ xét khung đang hiển thị tại thời điểm nhấn phím. Kết quả từ khung cũ đang xử lý sẽ bị bỏ qua. Nếu chưa đủ tin cậy, không tăng bộ đếm. Ảnh tĩnh dùng cùng quy tắc một khung. |
 | Lượt sau | Sau khi chốt, máy giữ nguyên tên, điểm và ảnh nhỏ. Bốn khung nền trống liên tiếp đạt ngưỡng sẽ mở lượt tiếp theo và giữ kết quả trước tới khi chốt vật mới. Space chủ động xóa kết quả hiển thị và mở lượt mới. |
 
@@ -129,10 +129,10 @@ Các bản từ 1.7 đến 1.9 lấy đầu ra gộp của MobileNetV2 trong t�
 
 | Lệnh | Tác dụng |
 |---|---|
-| `windows.cmd --demo` | Chạy mô hình thật trên chuỗi ảnh tĩnh nền → bút → nền → giấy → nền → vở → nền. Mỗi ảnh giữ nguyên trong nhiều khung mô phỏng. |
+| `windows.cmd --demo` | Chạy mô hình thật trên chuỗi ảnh tĩnh nền → bút → nền → giấy → nền → vở → nền → sách → nền. Mỗi ảnh giữ nguyên trong nhiều khung mô phỏng. |
 | `windows.cmd --demo --show` | Hiển thị chuỗi nói trên giao diện giống chế độ webcam. |
-| `windows.cmd --image du-lieu/test/giay/trashnet-paper98.jpg` | In ba điểm hiển thị cho một ảnh. Thêm `--show` để xem giao diện. |
-| `windows.cmd --eval-all` | Xét 153 ảnh thuộc ba bộ với một lần nạp mô hình. |
+| `windows.cmd --image du-lieu/test/giay/trashnet-paper98.jpg` | In bốn điểm hiển thị cho một ảnh. Thêm `--show` để xem giao diện. |
+| `windows.cmd --eval-all` | Xét 161 ảnh thuộc ba bộ với một lần nạp mô hình. |
 | `windows.cmd --eval du-lieu/test` | Đếm số đúng ở ngưỡng đã chọn và số ảnh bỏ qua đúng. |
 | `windows.cmd --eval du-lieu/test-moi --csv > ket-qua.csv` | Xuất từng ảnh với các cột `tep,nhan_that,du_doan,diem,dat_nguong,dung`. Hai cờ cuối dùng 1 hoặc 0. Điểm nằm từ 0 đến 1. Chọn tên tệp mới mỗi lần muốn giữ báo cáo cũ. Trong Excel, chọn Data → From Text/CSV, dấu phân cách là dấu phẩy. |
 | `windows.cmd --camera 1` | Thử camera USB hoặc camera thứ hai. |
@@ -140,13 +140,15 @@ Các bản từ 1.7 đến 1.9 lấy đầu ra gộp của MobileNetV2 trong t�
 
 ## 5. Trình bày quy trình nhận diện
 
-Chạy **Demo**, rồi mở webcam và đưa từng món vào. Khi dòng **Đã chốt** xuất hiện, lấy vật ra để minh họa sự khác biệt giữa kết quả cố định phía trên và ba thanh điểm đang thay đổi. Nhấn **Enter** để kiểm tra một khung riêng trong lượt mới. Với `--stable N`, máy yêu cầu đúng N khung đạt ngưỡng khi tự chốt và tắt cơ chế chốt nhanh. Muốn dùng số khung của bản 1.8, đặt `--stable 8 --empty 6`.
+Chạy **Demo**, rồi mở webcam và đưa từng món vào. Khi dòng **Đã chốt** xuất hiện, lấy vật ra để minh họa sự khác biệt giữa kết quả cố định phía trên và bốn thanh điểm đang thay đổi. Nhấn **Enter** để kiểm tra một khung riêng trong lượt mới. Với `--stable N`, máy yêu cầu đúng N khung đạt ngưỡng khi tự chốt và tắt cơ chế chốt nhanh. Muốn dùng số khung của bản 1.8, đặt `--stable 8 --empty 6`.
 
 ## 6. Thay mô hình
 
 Trong Teachable Machine, chọn **Export Model → TensorFlow Lite → Floating point**. Đặt `model_unquant.tflite` và `labels.txt` vào thư mục `model-lop`, sao chép `model/bins.txt` vào cùng thư mục. Tên lớp phải khớp chính xác. Dùng `windows.cmd --model model-lop` để thử. Giữ thư mục này tách khỏi `model/`. Chế độ TFLite riêng chạy trực tiếp đầu ra mạng và không có hiệu chỉnh C. Bản TensorFlow.js trong `model/tfjs/` là bản 1.6.
 
-Mã trong `bins.txt` khác chỉ số đầu ra của mạng. Mã 1, 2, 3 tương ứng với bút, giấy, vở. Mã 0 dùng phát hiện nền trống để bắt đầu lượt mới. Mã 4–6 dùng loại trừ và không cộng vào bộ đếm. Nhật ký thông thường ẩn tên các lớp bị loại. Lệnh kỹ thuật `--eval DIR --csv` giữ nhãn thật và dự đoán của cả bảy lớp để phân tích lỗi.
+Mã trong `bins.txt` khác chỉ số đầu ra của mạng. Mã 1, 2, 3, 4 tương ứng với bút, giấy, vở, sách. Mã 0 dùng phát hiện nền trống để bắt đầu lượt mới. Mã 5–7 dùng loại trừ và không cộng vào bộ đếm. Nhật ký thông thường ẩn tên các lớp bị loại. Lệnh kỹ thuật `--eval DIR --csv` giữ nhãn thật và dự đoán của cả tám lớp để phân tích lỗi.
+
+Với mô hình cũ bảy lớp, giữ cả `labels.txt` và `bins.txt` của [bản 1.9](https://github.com/Carl3268/project-nova/tree/v1.9.0/model). Mã 4 của bản đó luôn bị ẩn. Tệp TFLite gốc đi kèm có bảy đầu ra. N.O.V.A. dùng đặc trưng trước lớp đầu ra này và đọc tám hàng trong `school.bin`. Để chạy riêng TFLite với tám nhãn, cần xuất một mô hình tám lớp từ Teachable Machine.
 
 ## 7. Kết quả lịch sử 1.0 và 1.1
 
@@ -175,7 +177,7 @@ Khi chạy `--image du-lieu/test/giay/trashnet-paper98.jpg`, bản 1.1 chọn đ
 
 | Tình huống tại lớp | Giới hạn và cách kiểm tra |
 |---|---|
-| Hai vật xuất hiện cùng lúc, vật ngoài ba loại | Mô hình cho một nhãn cho cả khung. Nó có thể rất tự tin với vật lạ. Cho từng món vào vùng chụp và thử cả tay, bút hoặc chai ngoài tập học để quan sát lúc nào máy chọn nhầm. |
+| Hai vật xuất hiện cùng lúc, vật ngoài bốn loại | Mô hình cho một nhãn cho cả khung. Nó có thể rất tự tin với vật lạ. Cho từng món vào vùng chụp và thử cả tay, cốc hoặc chai ngoài tập học để quan sát lúc nào máy chọn nhầm. |
 | Mặt bạc vỏ bim bim hoặc giấy in nhiều màu | Trong bộ mới, 6/16 ảnh bao bì bị gán nhãn khác. Thu thêm cả mặt trước, mặt sau, dạng phẳng và vò, với nhiều nhãn hàng trên cùng vùng chụp. |
 | Ánh sáng đổi, vùng chụp tối, vật quá nhỏ hoặc bị bàn tay che | Chỉnh lại góc máy để vật nằm trong ô vuông. Thêm ảnh nền vùng chụp thật và ảnh các vật ở khoảng cách sẽ dùng. |
 | Máy cũ, tốc độ webcam thấp | Khi vật đã rõ, có thể nhấn Enter để xét ngay một khung. Xem bộ đếm trên màn hình khi giữ vật yên. |
@@ -196,7 +198,7 @@ Khi chạy `--image du-lieu/test/giay/trashnet-paper98.jpg`, bản 1.1 chọn đ
 | `OpenCVConfig.cmake` hoặc `OpenVINOConfig.cmake` không tìm thấy | Mở File Explorer tìm tệp. So sánh với cột đường dẫn ở mục 2, đặt lại hai biến `RAC_...`. Nếu từng đổi compiler, cấu hình lại trong thư mục build mới. Các gói Windows trong hướng dẫn dùng MSVC x64. |
 | Thiếu DLL OpenCV hoặc plugin CPU/TFLite | Với gói chạy sẵn, giải nén cả thư mục và mở `Chay.cmd`. Với bản tự build, giữ nguyên cấu trúc SDK và chạy qua `windows.cmd`. Script gọi `setupvars.bat` rồi thêm thư mục DLL của OpenCV vào PATH của phiên hiện tại. |
 | Camera đen, lỗi mở thiết bị | Đóng Meet, ứng dụng Camera và Preview trên trình duyệt. Kiểm tra quyền camera rồi thử `--camera 0`, `--camera 1`. |
-| Thông báo sai số lớp hoặc kiểu dữ liệu | Xuất lại **Standard image model / TensorFlow Lite / Floating point** có đủ bảy lớp nếu dùng bảng nhãn mặc định và lấy đúng tệp nhãn đi kèm. Kiểm tra tên giữa `labels.txt` và `bins.txt`. |
+| Thông báo sai số lớp hoặc kiểu dữ liệu | Xuất lại **Standard image model / TensorFlow Lite / Floating point** có đủ tám lớp nếu dùng bảng nhãn mặc định và lấy đúng tệp nhãn đi kèm. Kiểm tra tên giữa `labels.txt` và `bins.txt`. |
 | Bộ đếm đứng yên | Xem điểm dự đoán, đưa vật ra khỏi hình rồi thử lại. Nếu nền khó nhận, đổi vật và nhấn **Space**. |
 
 ## 10. Bản đồ mã nguồn và dữ liệu
@@ -207,7 +209,7 @@ Khi chạy `--image du-lieu/test/giay/trashnet-paper98.jpg`, bản 1.1 chọn đ
 | `src/frame_worker.hpp`, `src/webcam.hpp` | Xử lý một ảnh trên luồng nền, nhận kết quả và giữ ảnh nhỏ của lần chốt gần nhất. |
 | `src/vision.cpp`, `src/vision.hpp` | Cắt ảnh, chuẩn hóa RGB, hiển thị điểm và trạng thái. |
 | `engine/model.cpp`, `engine/model.hpp` | Đọc, kiểm tra và chạy MobileNetV2 và DINOv2 bằng OpenVINO C++. |
-| `src/calibration.hpp` | Lấy và so khớp bốn mẫu trong phiên webcam. |
+| `src/calibration.hpp` | Lấy và so khớp năm mẫu trong phiên webcam. |
 | `training/` | Mã huấn luyện, mã thử trên cảnh phòng và danh sách mã ảnh bổ sung. |
 | `src/sorter.cpp`, `src/sorter.hpp` | Kiểm tra nhãn, ghi nhận và đếm khung liên tiếp. |
 | `src/journal.cpp`, `src/journal.hpp` | Đếm lượt và ghi nhật ký CSV. |
@@ -216,7 +218,7 @@ Khi chạy `--image du-lieu/test/giay/trashnet-paper98.jpg`, bản 1.1 chọn đ
 | `PhanLoaiRac.tm`, `du-lieu/train/`, `du-lieu/test/`, `du-lieu/test-moi/` | Dự án huấn luyện, toàn bộ ảnh đã chuẩn bị và ảnh kiểm tra riêng. |
 | `windows/` | Menu chạy, hướng dẫn nhanh, cấu hình build OpenCV và mã đóng gói bản Windows. |
 | `docs/so-sanh.csv` | Kết quả và dấu vân tay SHA-256 cho 108 ảnh khi chạy từng phiên bản. |
-| `model/` | TFLite và TensorFlow.js của bản 1.6, DINOv2 và school.bin cho bản 1.7, nhãn, mã lớp và danh sách ảnh demo. |
+| `model/` | TFLite và TensorFlow.js của bản 1.6, DINOv2 và school.bin cho bản 1.10, nhãn, mã lớp và danh sách ảnh demo. |
 | `du-lieu/nguon.csv`, `NOTICE.md`, `licenses/` | Nguồn từng ảnh, phép biến đổi, nguồn trọng số và các giấy phép. |
 
 ### Cách huấn luyện bản 1.1

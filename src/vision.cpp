@@ -103,6 +103,7 @@ std::string friendly(const std::string &name) {
     if (name == "but") return vi("Bút","But");
     if (name == "giay") return vi("Giấy","Giay");
     if (name == "vo") return vi("Vở","Vo");
+    if (name == "sach") return vi("Sách","Sach");
     std::string label = name;
     std::replace(label.begin(),label.end(),'_',' ');
     return label;
@@ -141,10 +142,10 @@ void draw_preview(cv::Mat &ui, const cv::Mat &frame) {
 }
 
 cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &scores,
-                    float threshold, View view, const std::array<int, 4> &counts, int step,
+                    float threshold, View view, const Counts &counts, int step,
                     const Calibration *profile, int zoom, cv::Mat ui, const ResultView &result) {
     const auto best = strongest(scores);
-    bool unsure = !visible_class(best.bin) || best.score < threshold;
+    bool unsure = !routes.visible(best.bin) || best.score < threshold;
 
     ui.create(610,1000,CV_8UC3);
     ui.setTo(Color(247,246,242));
@@ -154,7 +155,7 @@ cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &sc
     text(ui,"N.O.V.A.",66,30,25,paper,126,true);
     text(ui,vi("Nhận diện đồ dùng học tập","Nhan dien do dung hoc tap"),205,31,18,paper,300);
     auto source = view == View::Live ? "WEBCAM" : view == View::Photo ? vi("ẢNH","ANH") :
-                  "DEMO   " + std::to_string(step) + " / 7";
+                  "DEMO   " + std::to_string(step) + " / " + std::to_string(routes.demo_frames());
     if (view==View::Live) source += zoom==1 ? "   1.5x" : zoom==2 ? "   2x" : "   1x";
     text(ui,source,836,31,16,Color(185,224,68),150,true);
 
@@ -162,22 +163,25 @@ cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &sc
     cv::rectangle(ui,{522,82,456,480},paper,cv::FILLED);
     if (profile && profile->paused()) {
         const int stage = profile->step();
-        const bool done = stage == 4;
+        const bool done = profile->complete();
         const std::string labels[] = {vi("Cất đồ vật","Cat do vat"),vi("Bút","But"),
-            vi("Giấy rời","Giay roi"),vi("Vở đóng bìa","Vo dong bia"),vi("Đã lấy đủ mẫu","Da lay du mau")};
+            vi("Giấy rời","Giay roi"),vi("Vở đóng bìa","Vo dong bia"),vi("Sách in","Sach in")};
         const std::string instructions[] = {
             vi("Bạn vẫn ngồi ở vị trí thường dùng.","Ban van ngoi o vi tri thuong dung."),
             vi("Giữ thân bút qua giữa khung.","Giu than but qua giua khung."),
             vi("Để thấy mép và góc của tờ giấy.","De thay mep va goc cua to giay."),
             vi("Cho máy thấy cả bìa và gáy vở.","Cho may thay ca bia va gay vo."),
-            vi("Cất vở rồi nhấn Space để thử.","Cat vo roi nhan Space de thu.")};
+            vi("Để lộ gáy và tên sách trên bìa.","De lo gay va ten sach tren bia.")};
         cv::rectangle(ui,{522,82,456,5},teal,cv::FILLED);
         text(ui,vi("HIỆU CHỈNH WEBCAM","HIEU CHINH WEBCAM"),546,122,16,teal,300,true);
-        for (int i=0;i<4;++i)
-            cv::rectangle(ui,{546+104*i,154,96,6},i<stage?teal:Color(230,230,230),cv::FILLED);
-        text(ui,done ? labels[stage] : std::to_string(stage+1)+" / 4    "+labels[stage],
+        const int width = 415 / profile->size();
+        for (int i=0;i<profile->size();++i)
+            cv::rectangle(ui,{546+width*i,154,width-8,6},i<stage?teal:Color(230,230,230),cv::FILLED);
+        text(ui,done ? vi("Đã lấy đủ mẫu","Da lay du mau") :
+             std::to_string(stage+1)+" / "+std::to_string(profile->size())+"    "+labels[stage],
              546,211,31,ink,406,true);
-        text(ui,instructions[stage],546,264,20,ink,406);
+        text(ui,done ? vi("Cất vật rồi nhấn Space để thử.","Cat vat roi nhan Space de thu.") :
+             instructions[stage],546,264,20,ink,406);
         if (!done) text(ui,vi("Nhấn Space khi hình đã rõ.","Nhan Space khi hinh da ro."),546,298,18,ink,406);
         if (profile->duplicate())
             text(ui,vi("Mẫu quá giống. Đưa vật gần hơn.","Mau qua giong. Dua vat gan hon."),546,351,19,colors[3],406,true);
@@ -195,7 +199,7 @@ cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &sc
     const auto gate = result.gate;
     const bool photo = view==View::Photo;
     const Decision last = gate ? gate->confirmed() : (photo && !unsure ? best : Decision{});
-    const bool known = visible_class(last.bin);
+    const bool known = routes.visible(last.bin);
     const bool armed = gate && gate->armed() && !photo;
     const Color accent = known ? colors[last.bin] : muted;
     cv::rectangle(ui,{522,82,456,5},accent,cv::FILLED);
@@ -227,13 +231,13 @@ cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &sc
     else state=vi("Đang chờ lấy vật ra","Dang cho lay vat ra");
     text(ui,state,546,226,16,ink,257,true);
     text(ui,vi("Ngưỡng  ","Nguong  ")+percent(threshold),815,226,15,muted,146);
-    for (int bin=1;bin<=3;++bin) {
-        int y=263+(bin-1)*53;
+    for (int bin=1;bin<=routes.objects();++bin) {
+        int y=254+(bin-1)*(routes.objects()==4 ? 40 : 53);
         text(ui,friendly(routes.name[bin]),546,y,17,ink,280,bin==best.bin);
         text(ui,percent(scores[bin]),875,y,16,muted,89);
-        cv::rectangle(ui,{546,y+16,407,7},Color(241,240,236),cv::FILLED);
+        cv::rectangle(ui,{546,y+13,407,7},Color(241,240,236),cv::FILLED);
         int width=std::clamp(static_cast<int>(scores[bin]*407+0.5f),0,407);
-        if (width) cv::rectangle(ui,{546,y+16,width,7},colors[bin],cv::FILLED);
+        if (width) cv::rectangle(ui,{546,y+13,width,7},colors[bin],cv::FILLED);
     }
     if (view==View::Live) {
         std::string tools=vi("Z  Đổi khung","Z  Doi khung");
@@ -250,10 +254,10 @@ cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &sc
              546,519,19,ink,405);
     } else {
         text(ui,vi("SỐ LƯỢT ĐÃ GHI NHẬN","SO LUOT DA GHI NHAN"),546,474,14,muted,360,true);
-        for (int i=1;i<=3;++i) {
-            int pos=546+138*(i-1);
-            text(ui,friendly(routes.name[i]),pos,503,15,muted,126);
-            text(ui,std::to_string(counts[i]),pos,533,23,colors[i],126,true);
+        for (int i=1;i<=routes.objects();++i) {
+            int pos=546+(414/routes.objects())*(i-1);
+            text(ui,friendly(routes.name[i]),pos,503,15,muted,99);
+            text(ui,std::to_string(counts[i]),pos,533,23,colors[i],99,true);
         }
     }
     auto hint = view==View::Live ?

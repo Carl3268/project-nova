@@ -20,7 +20,7 @@ class Session {
     void next();
     void stop();
     const Gate &gate() const { return gate_; }
-    const std::array<int, 4> &counts() const { return counts_; }
+    const Counts &counts() const { return counts_; }
     const std::filesystem::path &file() const { return file_; }
 
   private:
@@ -33,7 +33,7 @@ class Session {
     float threshold_;
     int stable_, empty_;
     Gate gate_;
-    std::array<int, 4> counts_{};
+    Counts counts_{};
     int index_ = 0, uncertain_ = 0, clear_ = 0;
     std::optional<Item> rejected_;
     std::filesystem::path file_;

@@ -2,11 +2,20 @@
 
 **Nhận diện đồ dùng học tập qua webcam hoặc ảnh trên máy** · C++17 · OpenCV · OpenVINO
 
-**[Tải NOVA.exe cho Windows x64 · 1.9.0](https://github.com/Carl3268/project-nova/releases/download/v1.9.0/NOVA.exe)** · [SHA-256](https://github.com/Carl3268/project-nova/releases/download/v1.9.0/NOVA.exe.sha256) · [Mã nguồn](src/)
+**[Tải NOVA.exe cho Windows x64 · 1.10.0](https://github.com/Carl3268/project-nova/releases/download/v1.10.0/NOVA.exe)** · [SHA-256](https://github.com/Carl3268/project-nova/releases/download/v1.10.0/NOVA.exe.sha256) · [Mã nguồn](src/)
 
-N.O.V.A. hiển thị ba nhóm **Bút, Giấy, Vở**. Chương trình chạy ngoại tuyến trên CPU. Mỗi lần đưa một vật vào giữa khung hình. Với vở, nên để camera nhìn rõ cả bìa và gáy. Một trang mở chiếm hết khung hình dễ bị nhầm thành giấy rời.
+N.O.V.A. nhận diện **Bút, Giấy, Vở và Sách** trên máy tính, không cần kết nối mạng khi chạy. Bản 1.10 bổ sung Sách vào webcam, ảnh tĩnh, demo, hiệu chỉnh theo phòng và nhật ký. Mô hình được học thêm từ ảnh bút, vở, sách, giấy và cảnh có kệ sách.
 
-## Chốt kết quả trong bản 1.9
+## Đưa vật vào khung
+
+| Vật | Cách cầm trước webcam |
+|---|---|
+| Bút | Giữ trọn thân bút ngang hoặc chéo qua giữa ô. Nhấn **Z** nếu vật còn nhỏ. |
+| Giấy | Để lộ hai góc và mép tờ giấy. |
+| Vở | Cho thấy gáy, lò xo hoặc nhãn tên. Cất bút đang đặt trên vở. |
+| Sách | Hướng bìa có tên sách và gáy về camera. Nếu mở sách, để lộ cả hai trang và phần gáy giữa. |
+
+## Chốt kết quả
 
 | Bạn muốn | Cách làm |
 |---|---|
@@ -16,15 +25,15 @@ N.O.V.A. hiển thị ba nhóm **Bút, Giấy, Vở**. Chương trình chạy ng
 | Đổi vật | Chờ máy nhận nền trống hoặc đổi vật rồi nhấn **Space**. Nhấn Enter lần nữa khi đã khóa sẽ không cộng thêm lượt. |
 | Xét ảnh có sẵn | Chọn **Chọn ảnh**. Ảnh được xét một lần. Nhấn **Q** để về cửa sổ chính và xem lại kết quả. |
 
-Nếu máy chưa chốt, thử đưa vật gần hơn và giữ rõ các cạnh. Ảnh thu nhỏ chỉ tồn tại trong RAM. Bản 1.9 giữ mô hình và giới hạn hai luồng suy luận của 1.8. Máy tiếp tục cập nhật hình khi AI làm việc và không xếp hàng các khung cũ.
+Nếu máy chưa chốt, thử đưa vật gần hơn và giữ rõ các cạnh. Ảnh thu nhỏ chỉ tồn tại trong RAM. Bản 1.10 vẫn giới hạn hai luồng suy luận trên CPU. Máy tiếp tục cập nhật hình khi AI làm việc và không xếp hàng các khung cũ.
 
-[So sánh thời gian chốt và cách đo](docs/HUONG-DAN.md#so-sanh-19)
+[Thời gian chốt của bản 1.8 và 1.9](docs/HUONG-DAN.md#so-sanh-19)
 
 ## Khi cầm vật trước webcam trong phòng học
 
 1. Chọn **Mở webcam**. Giữ vật ở giữa, chiều dài khoảng **2/3 ô vuông**. Mặc định là **1,5×**. Nhấn **Z** để đổi lần lượt sang **2×**, **1×** rồi **1,5×**. Hãy thử **2×** nếu bút còn nhỏ.
-2. Để máy làm quen với phòng, nhấn **C** trong cửa sổ webcam. Bạn vẫn ngồi tại chỗ. Nhấn **Space** một lần ở mỗi bước khi ảnh đã rõ, theo thứ tự **không cầm vật → bút → giấy rời → vở đóng bìa**. Để lộ mép tờ giấy và gáy vở. Nếu hai mẫu quá giống nhau, máy sẽ yêu cầu lấy lại mẫu.
-3. Cất vở và nhấn **Space** để bắt đầu. Đưa từng món vào khung, giữ yên đến khi bộ đếm tăng. Nhấn **Space** để chuyển lượt nếu máy chưa tự chuyển.
+2. Để máy làm quen với phòng, nhấn **C** trong cửa sổ webcam. Bạn vẫn ngồi tại chỗ. Nhấn **Space** một lần ở mỗi bước khi ảnh đã rõ, theo thứ tự **không cầm vật → bút → giấy rời → vở đóng bìa → sách in**. Để lộ mép tờ giấy và gáy vở. Nếu hai mẫu quá giống nhau, máy sẽ yêu cầu lấy lại mẫu.
+3. Cất sách và nhấn **Space** để bắt đầu. Đưa từng món vào khung, giữ yên đến khi bộ đếm tăng. Nhấn **Space** để chuyển lượt nếu máy chưa tự chuyển.
 
 Hiệu chỉnh là tùy chọn. Trong lúc lấy mẫu, máy tạm dừng đếm và chỉ giữ đặc trưng ảnh trong RAM. **C** hủy khi đang lấy mẫu. **R**, đổi mức zoom hoặc đóng webcam sẽ xóa mẫu. Nút **Thu mẫu** ở cửa sổ chính là chức năng khác, dùng để lưu ảnh phục vụ huấn luyện sau này.
 
@@ -34,17 +43,17 @@ Mở **NOVA.exe** và chọn một cách thử. Nếu Windows báo thiếu MSVCP
 
 | Nút | Cách dùng |
 |---|---|
-| **Demo** | Chạy mô hình trên bảy ảnh mẫu. Khi xem hết, mỗi nhóm được ghi nhận một lần. |
+| **Demo** | Chạy mô hình trên chín ảnh mẫu. Khi xem hết, mỗi nhóm được ghi nhận một lần. |
 | **Chọn ảnh** | Mở một ảnh JPG, PNG hoặc BMP. Đặt một vật ở giữa ảnh vì mô hình chỉ xem vùng vuông chính giữa. |
 | **Mở webcam** | Thử camera 0 trước. Đưa từng món vào giữa hình rồi lấy ra. Nếu nền khó nhận diện, đổi vật rồi nhấn **Space** để bắt đầu lượt mới. |
 
 Nhấn **Q** hoặc **Esc** để trở về. Bật **Tự lưu CSV khi nhận diện** và chọn **Mở nhật ký** sau khi kết thúc để xem bảng kết quả.
 
-![Bản 1.9 chốt kết quả Bút khi phát lại ảnh kiểm tra trên Linux](docs/giao-dien.png)
+![Bản 1.10 chốt kết quả Sách khi phát lại ảnh kiểm tra trên Linux](docs/giao-dien.png)
 
 ## Đọc kết quả
 
-N.O.V.A. chỉ hiển thị ba trong bảy lớp, nên các thanh có thể cộng lại dưới 100%. Nếu lớp ẩn đứng đầu hoặc điểm cao nhất dưới **85%**, máy không chốt vật đó. Điểm là mức mô hình nghiêng về nhãn đã chọn, không phải tỷ lệ đúng ngoài thực tế.
+N.O.V.A. chỉ hiển thị bốn trong tám lớp, nên các thanh có thể cộng lại dưới 100%. Nếu lớp ẩn đứng đầu hoặc điểm cao nhất dưới **85%**, máy không chốt vật đó. Điểm là mức mô hình nghiêng về nhãn đã chọn, không phải tỷ lệ đúng ngoài thực tế.
 
 - **Tự động** cần cùng một nhãn đứng đầu liên tiếp. Máy chốt sau 4 lần nếu cả 4 lần đều đạt ít nhất 95%. Nếu có điểm từ 85% đến dưới 95%, cần đủ 6 lần đạt ngưỡng. Đổi nhãn hoặc tụt dưới ngưỡng sẽ ngắt chuỗi.
 - **Đã chốt** hiển thị điểm trung bình của chuỗi. Với Enter và ảnh tĩnh, điểm lấy từ một khung duy nhất. Mỗi vật chỉ được đếm một lần cho đến khi chuyển lượt.
@@ -52,26 +61,41 @@ N.O.V.A. chỉ hiển thị ba trong bảy lớp, nên các thanh có thể cộ
 
 ## Kết quả trên ảnh tĩnh
 
-Bản 1.6 hay nhận nhầm cả căn phòng là vở. Bản 1.7 kết hợp đặc trưng MobileNetV2 của Teachable Machine với DINOv2, chú ý thêm vùng giữa ảnh và dùng bộ phân loại mới được học với trọng số cân bằng giữa các lớp. Mô hình lớn hơn nên có thể chạy chậm hơn trên CPU.
+Một ảnh đúng phải được chốt đúng nhãn ở ngưỡng **85%**. Ảnh bị bỏ qua vẫn tính trong mẫu số. Các bảng dùng chương trình C++ trên Linux, chưa hiệu chỉnh theo phòng. Ảnh được tách theo mã nguồn trước khi học. Nhóm phát triển đã xem kết quả để cải tiến mô hình. Những số này chỉ phản ánh các bộ ảnh đã chọn.
 
-Chọn **Kiểm tra 153 ảnh** để chạy lại bảng sau. Các số đo dùng ngưỡng **85%**, chưa hiệu chỉnh webcam. Mỗi vật phải đúng nhãn và đạt ngưỡng. Với ảnh ngoài ba nhóm, kết quả mong đợi là không chốt nhãn nào.
+### 125 ảnh bổ sung
 
-| Nhóm | 1.6 | 1.7 đến 1.9 |
+| Cảnh | Bản 1.9 | Bản 1.10 | Các lần còn lại ở 1.10 |
+|---|---:|---:|---|
+| Bút | 25/30 | **29/30** | Bỏ qua 1 |
+| Vở | 3/15 | **9/15** | 3 nhầm thành bút, 3 bỏ qua |
+| Sách nhìn thấy bìa | — | **26/29** | Bỏ qua 3 |
+| Sách mở | — | **17/27** | 1 nhầm thành giấy, 9 bỏ qua |
+| Cảnh có kệ sách cần bỏ qua | 24/24 | **24/24** | Không có lượt chốt nhầm |
+
+Với sách, máy chốt đúng **43/56** ảnh. Khi trình diễn, nên ưu tiên bìa và chỉ đưa một vật vào khung. Các ảnh vở có bút đặt lên trên được tính theo nhãn vở. N.O.V.A. chỉ trả một kết quả cho cả khung nên có thể chọn bút trong tình huống này.
+
+### 161 ảnh đi kèm ứng dụng
+
+Chọn **Kiểm tra 161 ảnh** hoặc chạy `--eval-all`. Các số bên dưới cộng kết quả của ba thư mục kiểm tra, bao gồm những ảnh dùng cho demo.
+
+| Nhóm | Bản 1.9 | Bản 1.10 |
 |---|---:|---:|
 | Bút | 8/9 | 8/9 |
-| Giấy rời | 24/28 | 26/28 |
-| Vở | 9/12 | 10/12 |
-| Bỏ qua đúng | 96/104 | 103/104 |
+| Giấy rời | 26/28 | 25/28 |
+| Vở | 10/12 | 10/12 |
+| Sách | — | 8/8 |
+| Bỏ qua đúng | 103/104 | 103/104 |
 
-Một số ảnh ở trên từng dùng khi phân tích lỗi hoặc trình diễn. Trên **52 ảnh thật khác** để riêng, bản 1.7 nhận đúng **20/21 bút**, **14/15 tờ giấy** và bỏ qua **15/16 cảnh phòng**. Một cảnh bị nhận nhầm là bút. Bộ này chưa có vở. [Xem cách thử và các trường hợp nhầm trên ảnh ghép](training/README.md). Các số liệu trên ảnh tĩnh chưa đo được ảnh hưởng của bàn tay, chuyển động hoặc ánh sáng webcam tại lớp.
+Trên 52 ảnh thật khác của bản 1.7, bản 1.10 chốt đúng 21/21 bút, 15/15 giấy và bỏ qua 16/16 cảnh phòng. Một số vật nhỏ trong bộ ảnh ghép khó nhận hơn trước. [Chi tiết huấn luyện và các giới hạn](training/README.md) · [Kết quả từng ảnh](training/results-1.10.csv)
 
 ## Học lại mô hình và phát triển
 
-Bấm **Thu mẫu** rồi nhấn **1** để lưu ảnh bút, **2** cho giấy, **3** cho vở. Mở [PhanLoaiRac.tm](https://github.com/Carl3268/project-nova/blob/v1.9.0/PhanLoaiRac.tm) trong Teachable Machine để thử huấn luyện trên 535 ảnh của dự án. [Nguồn và giấy phép ảnh](du-lieu/nguon.csv).
+Bấm **Thu mẫu** rồi nhấn **1** để lưu ảnh bút, **2** cho giấy, **3** cho vở, **4** cho sách. Mở [PhanLoaiRac.tm](https://github.com/Carl3268/project-nova/blob/v1.10.0/PhanLoaiRac.tm) trong Teachable Machine để thử huấn luyện trên 535 ảnh gốc. Để tự thử cả bốn vật, tạo thêm lớp `sach` và đưa ảnh sách của bạn vào. [Nguồn và giấy phép ảnh](du-lieu/nguon.csv).
 
-Ứng dụng mặc định dùng thêm DINOv2 và trọng số [học bằng Python](training/README.md). Tệp `.tm` và bản TensorFlow.js cũ vẫn được giữ riêng. Mô hình xuất trực tiếp bằng Teachable Machine có thể cho kết quả khác ứng dụng 1.9.
+Ứng dụng mặc định dùng thêm DINOv2 và trọng số [học bằng Python](training/README.md). Tệp `.tm` và bản TensorFlow.js cũ vẫn được giữ riêng. Mô hình xuất trực tiếp bằng Teachable Machine có thể cho kết quả khác ứng dụng 1.10.
 
-Chọn **Xuất dự án cho VS Code** để lấy mã nguồn và thư mục chạy sẵn. Bản xuất có 153 ảnh kiểm tra. Tải [kho đầy đủ](https://github.com/Carl3268/project-nova/tree/v1.9.0) để có thêm ảnh huấn luyện, tệp Teachable Machine và TensorFlow.js. Mở thư mục vừa xuất trong VS Code, chọn **Terminal → Run Task** hoặc chạy trong PowerShell.
+Chọn **Xuất dự án cho VS Code** để lấy mã nguồn và thư mục chạy sẵn. Bản xuất có 161 ảnh kiểm tra. Tải [kho đầy đủ](https://github.com/Carl3268/project-nova/tree/v1.10.0) để có thêm ảnh huấn luyện, tệp Teachable Machine và TensorFlow.js. Mở thư mục vừa xuất trong VS Code, chọn **Terminal → Run Task** hoặc chạy trong PowerShell.
 
 ```powershell
 .\Chay.cmd --demo --show

@@ -2,7 +2,7 @@
 
 Trong **NOVA.exe**, bật **Tự lưu CSV khi nhận diện**, chọn **Demo**, **Mở webcam** hoặc **Chọn ảnh**. Sau khi thoát bằng Q hoặc Esc, bấm **Mở nhật ký**. Tìm phiên mới nhất và mở `luot.csv`. Trong Excel, chọn **Data → From Text/CSV**, UTF-8 và dấu phẩy nếu các cột bị gộp.
 
-Mỗi phiên có thư mục riêng trong `Documents\NOVA\Nhat-ky` trên Windows hoặc `./nhat-ky` trên Linux. Nhật ký chỉ chứa dữ liệu dạng chữ và số. Trong lúc hiệu chỉnh với phím **C**, chương trình tạm ngừng ghi lượt và không lưu mẫu ra đĩa. Chế độ **Thu mẫu** lưu ảnh riêng khi bạn nhấn phím 1–3.
+Mỗi phiên có thư mục riêng trong `Documents\NOVA\Nhat-ky` trên Windows hoặc `./nhat-ky` trên Linux. Nhật ký chỉ chứa dữ liệu dạng chữ và số. Trong lúc hiệu chỉnh với phím **C**, chương trình tạm ngừng ghi lượt và không lưu mẫu ra đĩa. Chế độ **Thu mẫu** lưu ảnh riêng khi bạn nhấn phím 1–4.
 
 ## Chạy từ thư mục đã xuất
 
@@ -24,9 +24,9 @@ Webcam tự chốt một lần cho mỗi lượt. Cột `diem` ghi điểm trung
 |---|---|
 | `luot`, `thoi_gian_utc`, `che_do` | Số thứ tự trong phiên, thời gian UTC, nguồn demo/webcam/image |
 | `du_doan`, `diem`, `nguong` | Nhãn hiển thị hoặc `chua_nhan_dien` cho các lớp ẩn, điểm mô hình và ngưỡng tính trên thang 0 đến 1 |
-| `ma_lop` | 1 bút, 2 giấy, 3 vở. Để trống khi không tính vào bộ đếm |
+| `ma_lop` | 1 bút, 2 giấy, 3 vở, 4 sách. Để trống khi không tính vào bộ đếm |
 | `ket_qua` | `da_nhan_dien` khi tính một món, `tu_choi` khi không đủ điều kiện ghi nhận |
-| `tong_1`, `tong_2`, `tong_3` | Tổng số lượt đã nhận của ba nhóm trong phiên |
+| `tong_1`, `tong_2`, `tong_3`, `tong_4` | Tổng số lượt đã nhận của bốn nhóm trong phiên |
 | `nhan_thuc_te` | Chỗ trống để người đánh giá điền sau khi kết thúc |
 
-Chạy hết demo sẽ tạo ba dòng kết quả và tổng cuối bằng 1, 1, 1. Webcam ghi theo lượt. Nếu vật lạ hoặc điểm thấp kéo dài đủ số khung yêu cầu, chương trình tạm giữ lượt đó đến khi nền trống, nhấn Space hoặc kết thúc phiên. Nếu sau đó nhận đúng một nhóm đủ ổn định trong cùng lượt, chỉ ghi kết quả đã nhận. Luôn đối chiếu với số lần thực sự đưa vật vào để biết có bỏ sót hay không.
+Chạy hết demo sẽ tạo bốn dòng kết quả và tổng cuối bằng 1, 1, 1, 1. Khi dùng mô hình cũ có ba nhóm hiển thị, CSV giữ nguyên ba cột tổng. Webcam ghi theo lượt. Nếu vật lạ hoặc điểm thấp kéo dài đủ số khung yêu cầu, chương trình tạm giữ lượt đó đến khi nền trống, nhấn Space hoặc kết thúc phiên. Nếu sau đó nhận đúng một nhóm đủ ổn định trong cùng lượt, chỉ ghi kết quả đã nhận. Luôn đối chiếu với số lần thực sự đưa vật vào để biết có bỏ sót hay không.

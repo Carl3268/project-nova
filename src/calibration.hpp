@@ -6,11 +6,18 @@
 #include <array>
 #include <cmath>
 #include <numeric>
+#include <stdexcept>
 
-// A profile contains only four unit vectors. Nothing is written to disk.
+// A profile contains at most five unit vectors. Nothing is written to disk.
 class Calibration {
   public:
     using Features = std::array<float, Model::feature_count>;
+    explicit Calibration(int objects = 3) : size_(objects+1) {
+        if (objects < 1 || objects > max_objects)
+            throw std::invalid_argument("Sai so mau hieu chinh.");
+    }
+    int size() const { return size_; }
+    bool complete() const { return step_ == size_; }
     bool active() const { return ready_; }
     bool paused() const { return step_ >= 0; }
     bool duplicate() const { return duplicate_; }
@@ -26,11 +33,11 @@ class Calibration {
         pending_ = {};
         samples_ = {};
     }
-    // Steps 0..3 capture background, pen, paper, notebook in display order.
-    // Step 4 waits for the user to remove the last sample before counting.
+    // Capture background and each visible class in display order, then
+    // wait for the user to remove the last sample before counting.
     void capture(const Features &features) {
         if (!paused()) return;
-        if (step_ == 4) {
+        if (complete()) {
             toggle();
             return;
         }
@@ -42,18 +49,19 @@ class Calibration {
         }
         duplicate_ = false;
         pending_[step_] = features;
-        if (++step_ == 4) {
+        if (++step_ == size_) {
             samples_ = pending_;
             ready_ = true;
         }
     }
     Scores adjust(const Features &features, Scores scores) const {
         if (!ready_ || paused()) return scores;
-        std::array<float,4> local{};
-        for (int i=0; i<4; ++i) local[i] = similarity(features,samples_[i]);
-        auto best = std::max_element(local.begin(),local.end());
+        std::array<float,max_objects+1> local{};
+        auto end = local.begin() + size_;
+        for (int i=0; i<size_; ++i) local[i] = similarity(features,samples_[i]);
+        auto best = std::max_element(local.begin(),end);
         float peak = *best, second = -1.f;
-        for (auto it=local.begin(); it!=local.end(); ++it)
+        for (auto it=local.begin(); it!=end; ++it)
             if (it!=best) second=std::max(second,*it);
         // A remote or ambiguous match cannot override the global classifier.
         // Require a closer match before suppressing an object as background.
@@ -62,19 +70,21 @@ class Calibration {
                        * std::clamp((peak-second-.012f)/.045f,0.f,1.f);
         if (strength <= 0.f) return scores;
         float total=0;
-        for (auto &p : local) {
+        for (int i=0; i<size_; ++i) {
+            auto &p = local[i];
             p=std::exp(65.f*(p-peak));
             total+=p;
         }
         for (auto &p : scores) p*=1.f-strength;
-        for (int i=0; i<4; ++i) scores[i]+=strength*local[i]/total;
+        for (int i=0; i<size_; ++i) scores[i]+=strength*local[i]/total;
         return scores;
     }
   private:
     static float similarity(const Features &x, const Features &y) {
         return std::inner_product(x.begin(),x.end(),y.begin(),0.f);
     }
-    std::array<Features,4> samples_{}, pending_{};
+    std::array<Features,max_objects+1> samples_{}, pending_{};
+    int size_;
     int step_ = -1;
     bool ready_ = false, duplicate_ = false;
 };

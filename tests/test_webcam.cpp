@@ -16,8 +16,9 @@ int main() {
     Model model("model/model_unquant.tflite",routes.classes);
     check(model.has_features());
     const char *paths[] = {"nen_trong/fond-75.jpg", "but/commons-34.jpg",
-                           "giay/trashnet-paper83.jpg", "vo/commons-206.jpg"};
-    Calibration profile;
+                           "giay/trashnet-paper83.jpg", "vo/commons-206.jpg", "sach/book-0.jpg"};
+    check(routes.objects()==4 && routes.name[4]=="sach");
+    Calibration profile(routes.objects());
     profile.toggle();
     cv::Mat full(336,480,CV_8UC3,cv::Scalar(75,110,180));
     WebcamSampler sampler;
@@ -35,7 +36,7 @@ int main() {
     check(webcam_crop(full,0).size()==cv::Size(336,336));
     check(webcam_crop(full,2).size()==cv::Size(168,168));
     for (int pass=0; pass<2; ++pass) {
-        for (int i=0; i<4; ++i) {
+        for (int i=0; i<profile.size(); ++i) {
             auto photo=cv::imread(std::string("du-lieu/test/")+paths[i]);
             auto region=webcam_crop(full,1);
             check(region.size()==cv::Size(224,224) && region.size()==photo.size());
@@ -110,4 +111,19 @@ int main() {
     profile.toggle();
     stream.calibrate(blank);
     check(profile.step()==1 && !session.gate().progress());
+    for (int i=1;i<profile.size();++i)
+        stream.calibrate(cv::imread(std::string("du-lieu/test/")+paths[i]));
+    check(profile.complete() && profile.active());
+    auto done=camera_view(blank,routes,stream.scores(),.85f,View::Live,session.counts(),
+                          0,&profile,1,{},stream.view());
+    check(done.size()==ui.size());
+    stream.calibrate(blank);
+    check(!profile.paused());
+    auto book=cv::imread(std::string("du-lieu/test/")+paths[4]);
+    stream.update(pen,now+12s);
+    stream.update(book,now+12001ms);
+    stream.snapshot(book);
+    check(session.gate().confirmed().bin==4 && session.counts()[4]==1);
+    stream.snapshot(book);
+    check(session.counts()[4]==1 && !session.counts()[3]);
 }

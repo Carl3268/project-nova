@@ -1,16 +1,17 @@
-N.O.V.A. 1.9 · Nhận diện bút, giấy và vở trên máy tính
+N.O.V.A. 1.10 · Nhận diện bút, giấy, vở và sách trên máy tính
 
-Mở Chay.cmd để chạy demo, thử webcam hoặc kiểm tra 153 ảnh.
+Mở Chay.cmd để chạy demo, thử webcam hoặc kiểm tra 161 ảnh.
 Để xem một ảnh, mở PowerShell ở đây rồi chạy
 .\Chay.cmd --image du-lieu/test/giay/trashnet-paper83.jpg --show
 
 Giữ vật ở giữa khung. Z đổi độ phóng và xóa mẫu. C hiệu chỉnh theo phòng.
-Nhấn Space lần lượt khi không cầm vật, cầm bút, giấy rời và vở.
-Cất vở, nhấn Space để bắt đầu. R xóa mẫu. Mẫu tự mất khi đóng webcam.
+Nhấn Space lần lượt khi không cầm vật, cầm bút, giấy rời, vở rồi sách.
+Cất sách, nhấn Space để bắt đầu. R xóa mẫu. Mẫu tự mất khi đóng webcam.
+Khi thu mẫu, nhấn 1 cho bút, 2 cho giấy, 3 cho vở, 4 cho sách.
 Nhấn Q hoặc Esc để quay lại. Xem README.md và docs/HUONG-DAN.md để biết thêm.
 
 Giữ yên để tự chốt sau 4 lần đạt ít nhất 95% hoặc 6 lần đạt ít nhất 85%.
 Nhấn Enter để xét riêng khung đang xem. Nếu chưa đủ tin cậy, máy không đếm.
 Đã chốt thì tên và ảnh nhỏ được giữ lại. Đổi vật rồi nhấn Space để chuyển lượt.
 Dữ liệu huấn luyện, tệp .tm và TensorFlow.js có trong kho mã nguồn
-https://github.com/Carl3268/project-nova/tree/v1.9.0
+https://github.com/Carl3268/project-nova/tree/v1.10.0

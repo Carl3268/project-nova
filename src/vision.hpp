@@ -17,7 +17,7 @@ struct ResultView {
     bool declined = false;
 };
 cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &scores,
-                    float threshold, View view, const std::array<int, 4> &counts, int step = 0,
+                    float threshold, View view, const Counts &counts, int step = 0,
                     const Calibration *profile = nullptr, int zoom = 0,
                     cv::Mat ui = {}, const ResultView &result = {});
 void draw_preview(cv::Mat &ui, const cv::Mat &frame);

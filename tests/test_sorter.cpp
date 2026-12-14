@@ -48,6 +48,17 @@ int main() {
             check(!reject.observe(unknown), "Never sort an unknown object");
         check(reject.armed() && !reject.observe({1,1}), "Unknown breaks a streak");
         check(reject.observe({1,1}) == 1, "Accept after new stable frames");
+        auto eight = parse("can\nsheet\nbag\nempty\nother\npen\nnotebook\nbook",
+            "0 empty\n1 pen\n2 sheet\n3 notebook\n4 book\n5 other\n6 can\n7 bag");
+        check(eight.objects()==4 && eight.demo_frames()==9, "Four school objects");
+        check(strongest(eight.reorder({0,0,0,0,0,0,0,1})).bin==4, "Book output");
+        check(!five.visible(4) && !eight.visible(5) && eight.visible(4), "Hidden class range");
+        Gate books(.85f,6,4,true,eight.objects());
+        books.next();
+        for (int id : {5,6,7}) check(!books.observe({id,1},true), "Never show hidden classes");
+        for (int i=0;i<3;++i) check(!books.observe({3,.99f}), "Wait for notebook");
+        for (int i=0;i<3;++i) check(!books.observe({4,.99f}), "Book resets notebook streak");
+        check(books.observe({4,.99f})==4 && !books.armed(), "Book confirmed once");
         Gate gate(.85f, 3, 2);
         for (int i = 0; i < 5; ++i)
             check(!gate.observe({1, .99f}), "Start with clear tray");

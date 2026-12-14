@@ -5,12 +5,19 @@
 #include <istream>
 #include <string>
 
-using Scores = std::array<float, 7>;
+constexpr int max_classes = 8;
+constexpr int max_objects = 4;
+using Scores = std::array<float, max_classes>;
+using Counts = std::array<int, max_objects + 1>;
 
 struct Routes {
-    std::array<std::string, 7> name; // 0 empty, 1..3 object classes, 4..6 hidden.
+    std::array<std::string, max_classes> name; // 0 empty, visible objects, hidden classes.
     int classes = 4;
-    std::array<int, 7> output_to_bin;
+    std::array<int, max_classes> output_to_bin;
+    // Older models reserve bin 4 for rejection, not books.
+    int objects() const { return classes == 8 ? 4 : 3; }
+    bool visible(int id) const { return id >= 1 && id <= objects(); }
+    int demo_frames() const { return 2 * objects() + 1; }
     static Routes read(std::istream &labels, std::istream &bin_map);
     Scores reorder(const Scores &model_scores) const;
 };
@@ -20,12 +27,11 @@ struct Decision {
     float score;
 };
 
-inline bool visible_class(int id) { return id >= 1 && id <= 3; }
 Decision strongest(const Scores &scores);
 
 class Gate {
   public:
-    Gate(float threshold, int stable_frames, int empty_frames, bool adaptive = false);
+    Gate(float threshold, int stable_frames, int empty_frames, bool adaptive = false, int objects = 3);
     // A snapshot is a deliberate single-frame decision. It never bypasses
     // the threshold or reopens a locked item.
     int observe(Decision top, bool snapshot = false);
@@ -38,7 +44,7 @@ class Gate {
   private:
     void reset_streak();
     float threshold_;
-    int stable_frames_, empty_frames_;
+    int stable_frames_, empty_frames_, objects_;
     bool adaptive_, armed_ = false, strong_ = true;
     int previous_ = -1, count_ = 0;
     double sum_ = 0;

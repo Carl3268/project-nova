@@ -45,7 +45,7 @@ class Webcam {
 
     void calibrate(const cv::Mat &region) {
         if (!profile_.paused()) return;
-        if (profile_.step()==4) {
+        if (profile_.complete()) {
             profile_.capture({});
         } else {
             worker_.submit(region);

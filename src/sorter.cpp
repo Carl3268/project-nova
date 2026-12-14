@@ -17,8 +17,8 @@ std::vector<std::string> lines(std::istream &in) {
         if (start != std::string::npos)
             result.push_back(s.substr(start, s.find_last_not_of(" \t\r") - start + 1));
     }
-    if (in.bad() || (result.size() != 4 && result.size() != 5 && result.size() != 7))
-        throw std::runtime_error("labels.txt va bins.txt phai co 4, 5 hoac 7 dong nhan.");
+    if (in.bad() || (result.size() != 4 && result.size() != 5 && result.size() != 7 && result.size() != 8))
+        throw std::runtime_error("labels.txt va bins.txt phai co 4, 5, 7 hoac 8 dong nhan.");
     return result;
 }
 bool numbered(const std::string &s) {
@@ -39,7 +39,7 @@ Routes Routes::read(std::istream &labels, std::istream &bin_map) {
     r.classes = static_cast<int>(bins.size());
     for (const auto &line : bins) {
         if (!numbered(line) || line[0] >= '0' + r.classes)
-            throw std::runtime_error("Ma 0: trong, 1..3: vat, 4..6: an.");
+            throw std::runtime_error("Ma lop vuot qua so nhan.");
         int id = line[0] - '0';
         auto name = after_number(line);
         if (!r.name[id].empty() || !unique.insert(name).second)
@@ -81,8 +81,10 @@ Decision strongest(const Scores &scores) {
     return {static_cast<int>(best - scores.begin()), *best};
 }
 
-Gate::Gate(float threshold, int stable_frames, int empty_frames, bool adaptive)
-    : threshold_(threshold), stable_frames_(stable_frames), empty_frames_(empty_frames), adaptive_(adaptive) {
+Gate::Gate(float threshold, int stable_frames, int empty_frames, bool adaptive, int objects)
+    : threshold_(threshold), stable_frames_(stable_frames), empty_frames_(empty_frames),
+      objects_(objects), adaptive_(adaptive) {
+    if (objects < 1 || objects > max_objects) throw std::invalid_argument("Sai so nhom hien thi.");
     if (!std::isfinite(threshold) || threshold <= 0.5f || threshold > 1 || stable_frames < 1 ||
         empty_frames < 1)
         throw std::invalid_argument("Can 0.5 < threshold <= 1 va so khung >= 1.");
@@ -103,7 +105,7 @@ int Gate::required() const {
 int Gate::observe(Decision top, bool snapshot) {
     if (snapshot && !armed_) return 0;
     bool eligible = top.score >= threshold_ && top.score <= 1.001f &&
-                    (armed_ ? visible_class(top.bin) : top.bin == 0);
+                    (armed_ ? (top.bin >= 1 && top.bin <= objects_) : top.bin == 0);
     if (snapshot || !eligible || previous_ != top.bin) reset_streak();
     if (!eligible) return 0;
     previous_ = top.bin;

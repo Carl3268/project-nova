@@ -51,7 +51,7 @@ void csv_text(std::ostream &out, const std::string &value) {
 Session::Session(const Routes &routes, Run run, float threshold, int stable, int empty,
                  const fs::path &directory, bool adaptive)
     : routes_(routes), run_(run), threshold_(threshold), stable_(stable), empty_(empty),
-      gate_(threshold, stable, empty, adaptive) {
+      gate_(threshold, stable, empty, adaptive, routes.objects()) {
     if (run == Run::Webcam) gate_.next();
     if (directory.empty()) return;
     fs::create_directories(directory);
@@ -67,7 +67,9 @@ Session::Session(const Routes &routes, Run run, float threshold, int stable, int
     log_.imbue(std::locale::classic());
     log_.open(file_, std::ios::binary);
     log_ << "\xEF\xBB\xBF" "luot,thoi_gian_utc,che_do,du_doan,diem,nguong,ma_lop,ket_qua,"
-            "tong_1,tong_2,tong_3,nhan_thuc_te\r\n";
+            "tong_1,tong_2,tong_3,";
+    if (routes_.objects()==4) log_ << "tong_4,";
+    log_ << "nhan_thuc_te\r\n";
     log_.flush();
     if (!log_) throw std::runtime_error("Khong tao duoc nhat ky CSV. Kiem tra quyen ghi.");
     std::cout << "CSV: " << file_.u8string() << std::endl;
@@ -92,7 +94,7 @@ int Session::observe(Decision top, bool snapshot) {
             record(Item{top}, "tu_choi");
         }
     } else if (ready && log_.is_open()) {
-        const bool uncertain = top.bin >= 4 || top.score < threshold_;
+        const bool uncertain = top.bin > routes_.objects() || top.score < threshold_;
         if (!uncertain) uncertain_ = 0;
         else if (!rejected_ && ++uncertain_ >= stable_) rejected_ = Item{top};
         if (rejected_ && top.bin == 0 && top.score >= threshold_) {
@@ -119,12 +121,12 @@ void Session::stop() {
 void Session::record(const Item &item, const char *result) {
     if (!log_.is_open()) return;
     log_ << ++index_ << ',' << utc(item.when, "%Y-%m-%dT%H:%M:%SZ") << ',' << mode(run_) << ',';
-    csv_text(log_, visible_class(item.top.bin) ? routes_.name.at(item.top.bin) : "chua_nhan_dien");
+    csv_text(log_, routes_.visible(item.top.bin) ? routes_.name.at(item.top.bin) : "chua_nhan_dien");
     log_ << ',' << std::fixed << std::setprecision(6) << item.top.score << ',' << threshold_ << ',';
-    if (item.top.score >= threshold_ && item.top.bin >= 1 && item.top.bin <= 3)
+    if (item.top.score >= threshold_ && routes_.visible(item.top.bin))
         log_ << item.top.bin;
     log_ << ',' << result;
-    for (int bin = 1; bin <= 3; ++bin) log_ << ',' << counts_[bin];
+    for (int bin = 1; bin <= routes_.objects(); ++bin) log_ << ',' << counts_[bin];
     log_ << ",\r\n";
     log_.flush();
     if (!log_) throw std::runtime_error("Khong ghi duoc luot vao CSV. Kiem tra dung luong dia.");

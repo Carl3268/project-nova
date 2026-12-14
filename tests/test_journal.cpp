@@ -111,6 +111,23 @@ int main() {
             frames(strict,3,3,.99f);
             check(!strict.counts()[3],"respect custom threshold and interrupted streaks");
         }
+        {
+            Routes r8{};
+            r8.classes=8;
+            r8.name={"empty","but","giay","vo","sach","hidden5","hidden6","hidden7"};
+            Session s(r8,Run::Webcam,.85f,6,4,root,true);
+            for (int id : {5,6,7}) {
+                frames(s,id,6);
+                frames(s,0,4);
+            }
+            frames(s,4,12);
+            auto log=rows(s);
+            check(log.size()==4 && s.counts()[4]==1, "only one book counted");
+            check(log.back().find("\"sach\",")!=std::string::npos &&
+                  log.back().find(",4,da_nhan_dien,0,0,0,1,")!=std::string::npos, "book CSV");
+            for (const auto &line:log)
+                check(line.find("hidden")==std::string::npos,"no hidden names");
+        }
         std::ostringstream cell;
         csv_text(cell, " =a,\"b\"");
         check(cell.str() == "\"' =a,\"\"b\"\"\"", "quote and neutralize formulas");

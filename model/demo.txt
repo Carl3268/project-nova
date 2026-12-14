@@ -5,3 +5,5 @@
 ../du-lieu/test/nen_trong/fond-77.jpg
 ../du-lieu/test/vo/commons-206.jpg
 ../du-lieu/test/nen_trong/fond-78.jpg
+../du-lieu/test/sach/book-0.jpg
+../du-lieu/test/nen_trong/fond-79.jpg

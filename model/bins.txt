@@ -2,6 +2,7 @@
 1 but
 2 giay
 3 vo
-4 vat_la
-5 lon_nuoc_ngot
-6 vo_bim_bim
+4 sach
+5 vat_la
+6 lon_nuoc_ngot
+7 vo_bim_bim

@@ -151,11 +151,11 @@ int demo(Model &model, const Routes &routes, const Options &o) {
     const std::string title = "N.O.V.A. - Demo";
     if (o.show)
         cv::namedWindow(title, cv::WINDOW_AUTOSIZE);
-    for (int i = 0; i < 7; ++i) {
+    for (int i = 0; i < routes.demo_frames(); ++i) {
         const int expected = i % 2 == 0 ? 0 : (i + 1) / 2;
         std::string relative;
         if (!std::getline(list, relative))
-            throw std::runtime_error("demo.txt can dung 7 duong dan.");
+            throw std::runtime_error("demo.txt thieu anh.");
         if (!relative.empty() && relative.back() == '\r')
             relative.pop_back();
         auto path = o.model_dir / relative;
@@ -164,7 +164,7 @@ int demo(Model &model, const Routes &routes, const Options &o) {
             throw std::runtime_error("Khong doc duoc anh demo: " + path.string());
         auto scores = classify(model, routes, frame);
         auto best = strongest(scores);
-        std::cout << (visible_class(best.bin) ? routes.name[best.bin] : "Chua nhan dien");
+        std::cout << (routes.visible(best.bin) ? routes.name[best.bin] : "Chua nhan dien");
         int actions = 0;
         for (int j = 0; j < std::max(o.empty, o.stable) + 3; ++j) {
             int bin = session.observe(best);
@@ -193,7 +193,7 @@ int demo(Model &model, const Routes &routes, const Options &o) {
 }
 
 int evaluate(Model &model, const Routes &routes, const Options &o) {
-    int matrix[7][7]{}, total = 0;
+    int matrix[max_classes][max_classes]{}, total = 0;
     const std::set<std::string> formats = {".jpg", ".jpeg", ".png", ".bmp", ".ppm"};
     if (o.csv)
         std::cout << "tep,nhan_that,du_doan,diem,dat_nguong,dung\n";
@@ -233,16 +233,16 @@ int evaluate(Model &model, const Routes &routes, const Options &o) {
         return std::cout ? 0 : 1;
     std::cout << "Ket qua theo nhan dung (diem dat nguong):\n";
     int hits=0, count=0, skipped=0, falseHits=0;
-    for (int i=1; i<=3; ++i) {
+    for (int i=1; i<=routes.objects(); ++i) {
         int n=0;
         for (int j=0;j<routes.classes;++j) n+=matrix[i][j];
         if (n) std::cout << routes.name[i] << " " << matrix[i][i] << "/" << n << "\n";
         hits+=matrix[i][i]; count+=n;
     }
-    for (int i=0;i<routes.classes;++i) if (!visible_class(i))
+    for (int i=0;i<routes.classes;++i) if (!routes.visible(i))
         for (int j=0;j<routes.classes;++j) {
             skipped+=matrix[i][j];
-            if (visible_class(j)) falseHits+=matrix[i][j];
+            if (routes.visible(j)) falseHits+=matrix[i][j];
         }
     if (count) std::cout << "Nhan dung: " << hits << "/" << count << "\n";
     if (skipped) std::cout << "Bo qua dung: " << skipped-falseHits << "/" << skipped << "\n";
@@ -250,7 +250,7 @@ int evaluate(Model &model, const Routes &routes, const Options &o) {
 }
 
 void print_result(const Routes &routes, Decision d) {
-    if (!visible_class(d.bin)) {
+    if (!routes.visible(d.bin)) {
         std::cout << "Chưa đủ tin cậy để chốt." << std::endl;
         return;
     }
@@ -258,6 +258,7 @@ void print_result(const Routes &routes, Decision d) {
     if (name=="but") name="Bút";
     else if (name=="giay") name="Giấy";
     else if (name=="vo") name="Vở";
+    else if (name=="sach") name="Sách";
     std::cout << "Đã chốt  " << name << "  (" << std::fixed << std::setprecision(1)
               << std::min(d.score,1.f)*100 << "%)" << std::endl;
 }
@@ -270,7 +271,7 @@ int live(Model &model, const Routes &routes, const Options &o) {
     Session session(routes, Run::Webcam, o.threshold, o.stable, o.empty, o.log_dir, o.adaptive);
     const std::string title = "N.O.V.A. - Webcam";
     cv::namedWindow(title, cv::WINDOW_AUTOSIZE);
-    Calibration profile;
+    Calibration profile(routes.objects());
     Webcam stream(model,routes,session,profile);
     int zoom = 1;
     cv::Mat frame, ui;
@@ -322,7 +323,7 @@ int collect(const fs::path &base, int index) {
     cv::VideoCapture camera(index);
     if (!camera.isOpened())
         throw std::runtime_error("Khong mo duoc webcam.");
-    const char *names[] = {"", "but", "giay", "vo"};
+    const char *names[] = {"", "but", "giay", "vo", "sach"};
     auto stamp = std::chrono::system_clock::now().time_since_epoch().count();
     auto folder = base / ("session-" + std::to_string(stamp));
     if (!fs::create_directories(folder))
@@ -337,14 +338,14 @@ int collect(const fs::path &base, int index) {
         cv::Mat view;
         cv::resize(roi, view, {640,640});
         cv::rectangle(view, {0,0,640,70}, cv::Scalar(25,25,25), cv::FILLED);
-        cv::putText(view, "1 But       2 Giay       3 Vo",
+        cv::putText(view, "1 But       2 Giay       3 Vo       4 Sach",
                     {10,26}, cv::FONT_HERSHEY_SIMPLEX, .6, {255,255,255}, 1);
         cv::putText(view, feedback, {10,55}, cv::FONT_HERSHEY_SIMPLEX, .6, {120,255,170}, 1);
         cv::imshow(title,view);
         int key = cv::waitKey(20) & 255;
         if (key == 27 || key == 'q' || key == 'Q' || cv::getWindowProperty(title,cv::WND_PROP_VISIBLE)<1)
             return 0;
-        if (key < '1' || key > '3')
+        if (key < '1' || key > '4')
             continue;
         auto dir = folder / names[key-'0'];
         fs::create_directories(dir);
@@ -408,11 +409,11 @@ int main(int argc, char **argv) {
                     session.counts(),0,nullptr,0,{},ResultView{&session.gate(),{},false}));
                 while (!closed(title, cv::waitKey(30) & 255)) {}
             }
-            for (int i = 1; i <= 3; ++i)
+            for (int i = 1; i <= routes.objects(); ++i)
                 std::cout << routes.name[i] << "  " << std::fixed << std::setprecision(2)
                           << 100 * scores[i] << "%\n";
             auto best = strongest(scores);
-            std::cout << (!visible_class(best.bin) || best.score < o.threshold ? "Chua nhan dien" : routes.name[best.bin]) << "\n";
+            std::cout << (!routes.visible(best.bin) || best.score < o.threshold ? "Chua nhan dien" : routes.name[best.bin]) << "\n";
             return 0;
         }
         return live(model, routes, o);

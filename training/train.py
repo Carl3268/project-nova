@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Train the 7-way classifier offline using preprocessed Open Images JPEGs."""
+"""Train the 8-way classifier offline using preprocessed Open Images JPEGs."""
 
 import argparse
 import csv
@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 
 import augment
+import school
 import numpy as np
 import openvino as ov
 from PIL import Image, ImageOps
@@ -49,6 +50,8 @@ def examples(folder, temp):
         for r in rows
         if r["use"] == "train"
     )
+    backgrounds = [folder / (r["image_id"] + ".jpg") for r in rows if r["use"] == "augment"]
+    samples.extend(school.additional(folder, temp, backgrounds))
     return samples
 
 
@@ -102,18 +105,65 @@ def extract(samples, temp):
     )
 
 
-def train(folder, out):
+def fit(x, y, times):
+    # Emphasize the center patch and retain the full image for paper edges.
+    # Fold the scaling into the fitted head to keep the runtime unchanged.
+    scale = np.repeat([0.7, 1.0, 1.0, 1.25], [1280, 384, 384, 384])
+    target = np.repeat(y, times)
+    weights = np.ones(len(target))
+    weights[target == LABELS.index("vo")] = 2.5
+    weights[target == LABELS.index("giay")] = 1.5
+    clf = LogisticRegression(C=170, class_weight="balanced", max_iter=500, tol=1e-7)
+    clf.fit(np.repeat(x * scale, times, axis=0), target, sample_weight=weights)
+    head = np.c_[clf.intercept_, clf.coef_ * scale].astype("<f4")
+    if head.shape != (8, 2433) or not np.isfinite(head).all():
+        raise ValueError("Unexpected head")
+    return head
+
+
+def validate_sources(x, y, times, stems):
+    """Each real photo in school.csv and its derived variants stay in one fold."""
+    from sklearn.model_selection import StratifiedKFold
+
+    photos = [r["image_id"] for r in school.sources() if r["use"] == "train"]
+    # Originals always precede both edge-padded images and composites.
+    original = np.array([stems.index(key) for key in photos])
+    groups = np.array([name.split("-")[0] for name in stems])
+    if not np.array_equal(groups[original], photos):
+        raise ValueError("Missing original photos")
+    prediction = np.full(len(original), -1)
+    folds = StratifiedKFold(n_splits=4, shuffle=True, random_state=110)
+    for _, indices in folds.split(original, y[original]):
+        held = original[indices]
+        mask = ~np.isin(groups, groups[held])
+        head = fit(x[mask], y[mask], times[mask])
+        logits = (x[held] @ head[:, 1:].T + head[:, 0]) * 1.6
+        scores = np.exp(logits - logits.max(1, keepdims=True))
+        scores /= scores.sum(1, keepdims=True)
+        prediction[indices] = np.where(scores.max(1) >= 0.85, scores.argmax(1), -1)
+    visible = [LABELS.index(k) for k in ("but", "giay", "vo", "sach")]
+    for label in sorted(set(y[original])):
+        actual = prediction[y[original] == label]
+        accepted = np.isin(actual, visible)
+        correct = actual == label if label in visible else ~accepted
+        print(LABELS[label], int(correct.sum()), "/", len(actual),
+              "wrong visible:", int((accepted & ~correct).sum()))
+
+
+def train(folder, out, validate=False):
     with tempfile.TemporaryDirectory() as work:
         temp = Path(work)
         samples = examples(folder, temp)
         x = extract(samples, temp)
-    times = [s[2] for s in samples]
-    y = [LABELS.index(s[1]) for s in samples]
-    clf = LogisticRegression(C=50, class_weight="balanced", max_iter=500, tol=1e-7)
-    clf.fit(np.repeat(x, times, axis=0), np.repeat(y, times))
-    head = np.c_[clf.intercept_, clf.coef_].astype("<f4")
-    if head.shape != (7, 2433) or not np.isfinite(head).all():
-        raise ValueError("Unexpected head")
+    # Increase the contribution of real notebooks relative to drawn notebooks.
+    times = np.array([
+        n * 3 if label == "vo" and (n >= 2 or path.parent.name == "padded") else n
+        for path, label, n in samples
+    ])
+    y = np.array([LABELS.index(s[1]) for s in samples])
+    head = fit(x, y, times)
+    if validate:
+        validate_sources(x, y, times, [p.stem for p, _, _ in samples])
     with out.open("xb") as f:
         f.write(head.tobytes())
     print(f"{len(samples)} examples, {sum(times)} weighted rows -> {out}")
@@ -127,5 +177,6 @@ if __name__ == "__main__":
         help="Directory of 600px RGB JPEG inputs, named by image_id",
     )
     parser.add_argument("out", type=Path, help="New output file, e.g. school-new.bin")
+    parser.add_argument("--validate", action="store_true", help="Four-fold photo validation")
     args = parser.parse_args()
-    train(args.folder, args.out)
+    train(args.folder, args.out, args.validate)

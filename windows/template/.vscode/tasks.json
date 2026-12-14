@@ -56,7 +56,7 @@
       "problemMatcher": []
     },
     {
-      "label": "NOVA · Test 77",
+      "label": "NOVA · Test 85",
       "type": "process",
       "command": "${workspaceFolder}/bin/phanloairac.exe",
       "args": [

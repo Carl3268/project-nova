@@ -239,7 +239,7 @@ void launch(const wstring& args, const wchar_t* workDir = nullptr) {
     process=pi.hProcess;
     CloseHandle(pi.hThread);
     busy(true);
-    setText(Status,args==L"--eval-all" ? L"Đang kiểm tra 153 ảnh…" :
+    setText(Status,args==L"--eval-all" ? L"Đang kiểm tra 161 ảnh…" :
                    L"Đang chạy • Nhấn Q hoặc Esc trong cửa sổ ảnh để dừng");
 }
 void finished() {
@@ -291,7 +291,7 @@ void start(int id) {
     if (!runtimeReady()) return offerRuntime();
     report.clear();
     if (id==Demo) {
-        setText(Output,L"Ứng dụng sẽ nhận diện lần lượt bút, giấy và vở. Cửa sổ ảnh tự đóng sau khi chạy xong.");
+        setText(Output,L"Ứng dụng sẽ nhận diện lần lượt bút, giấy, vở và sách. Cửa sổ ảnh tự đóng sau khi chạy xong.");
         return launch(L"--demo --show"+logging);
     }
     if (id==Evaluate) {
@@ -323,7 +323,7 @@ void start(int id) {
         if (FAILED(SHGetFolderPathW(window,CSIDL_MYPICTURES|CSIDL_FLAG_CREATE,nullptr,0,pictures)))
             return note(L"Không tìm thấy thư mục Pictures.");
         report=wstring(L"Ảnh được lưu trong ")+pictures+L"\\NOVA-mau\r\n";
-        setText(Output,report+L"Phím 1 bút, 2 giấy, 3 vở. Bấm Q để thoát.");
+        setText(Output,report+L"Phím 1 bút, 2 giấy, 3 vở, 4 sách. Bấm Q để thoát.");
         return launch(L"--collect NOVA-mau "+std::to_wstring(index),pictures);
     }
     wstring args=L"--camera "+std::to_wstring(index);
@@ -397,7 +397,7 @@ int selfTest() {
                 std::string line;
                 while (std::getline(csv,line))
                     if (line.find(",da_nhan_dien,")!=std::string::npos) ++rows;
-                if (rows==3) result=0;
+                if (rows==4) result=0;
             }
         }
     } catch (const std::exception&) { result=1; }

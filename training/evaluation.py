@@ -7,6 +7,8 @@ import random
 import shutil
 from pathlib import Path
 
+import school
+
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 
@@ -69,6 +71,8 @@ def prepare(folder, root):
     with Path(__file__).with_name("openimages.csv").open(newline="") as f:
         rows = list(csv.DictReader(f))
     root.mkdir()
+    for _ in school.prepare(folder, root / "school", "holdout"):
+        pass
     p = root / "stress"
     for k in ["but", "giay", "vo", "nen_trong"]:
         (p / k).mkdir(parents=True)
