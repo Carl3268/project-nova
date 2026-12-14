@@ -75,7 +75,7 @@ int main() {
         check(worker.idle() && !worker.take());
     }
     profile.reset();
-    Session session(routes,Run::Webcam,.85f,6,4,{},true);
+    Session session(routes,Run::Webcam,.85f,6,4,{},true,.75f);
     Webcam stream(model,routes,session,profile);
     stream.update(pen,now);
     stream.update(sheet,now+1ms);
@@ -126,4 +126,20 @@ int main() {
     check(session.gate().confirmed().bin==4 && session.counts()[4]==1);
     stream.snapshot(book);
     check(session.counts()[4]==1 && !session.counts()[3]);
+
+    profile.reset();
+    stream.learn_notebook(blank);
+    check(stream.view().learning && stream.view().sample_failed && !profile.notebooks());
+    stream.learn_notebook(cv::imread(std::string("du-lieu/test/")+paths[3]));
+    check(stream.view().learning && !stream.view().sample_failed && profile.notebooks()==1);
+    check(!stream.update(book,now+15s));
+    stream.snapshot(book);
+    check(!session.gate().confirmed().bin && !session.counts()[3]);
+    auto learn=camera_view(book,routes,stream.scores(),.75f,View::Live,session.counts(),
+                           0,&profile,1,{},stream.view());
+    check(learn.size()==ui.size());
+    stream.next();
+    check(!stream.view().learning && session.gate().armed());
+    stream.snapshot(book);
+    check(session.gate().confirmed().bin==4 && session.counts()[4]==2);
 }

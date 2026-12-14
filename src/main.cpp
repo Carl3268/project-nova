@@ -29,7 +29,7 @@ struct Options {
     fs::path model_dir = "model", input, log_dir;
     int camera = 0, stable = 6, empty = 4;
     bool adaptive = true;
-    float threshold = .85f;
+    float threshold = .85f, mean = .75f;
     bool show = false, csv = false;
 };
 
@@ -41,10 +41,10 @@ void help() {
                  "  --log-dir DIR  use a custom parent directory for each new session instead\n"
                  "  --eval-all     run the three bundled sets with one model load\n"
                  "  --csv          one row for each evaluated image, written to stdout\n"
-                 "  --threshold P  confidence in (0.5,1], default 0.85\n"
-                 "  --stable N     require exactly N consecutive votes (default auto: 4 at 95%, else 6)\n"
+                 "  --threshold P  set all thresholds in (0.5,1], default webcam mean 0.75, single 0.85\n"
+                 "  --stable N     require N consecutive votes (webcam default: 4 at 90%, else 5 of 6)\n"
                  "  --empty N      consecutive empty frames, default 4\n"
-                 "  Webcam: Enter confirm current frame, Z zoom, C calibrate, R reset, Space next, Q/Esc quit.\n";
+                 "  Webcam: Enter confirm current frame, Z zoom, V learn notebook, C calibrate, R reset, Space next, Q/Esc quit.\n";
 }
 
 int integer(const std::string &s) {
@@ -105,7 +105,7 @@ Options options(int argc, char **argv) {
         else if (arg == "--threshold") {
             auto s = value();
             size_t used = 0;
-            o.threshold = std::stof(s, &used);
+            o.mean = o.threshold = std::stof(s, &used);
             if (used != s.size())
                 throw std::invalid_argument("threshold khong hop le.");
         } else
@@ -268,7 +268,7 @@ int live(Model &model, const Routes &routes, const Options &o) {
     if (!camera.isOpened())
         throw std::runtime_error(
             "Khong mo duoc webcam. Kiem tra quyen Camera, dong Meet/TM, thu --camera 1.");
-    Session session(routes, Run::Webcam, o.threshold, o.stable, o.empty, o.log_dir, o.adaptive);
+    Session session(routes, Run::Webcam, o.threshold, o.stable, o.empty, o.log_dir, o.adaptive, o.mean);
     const std::string title = "N.O.V.A. - Webcam";
     cv::namedWindow(title, cv::WINDOW_AUTOSIZE);
     Calibration profile(routes.objects());
@@ -288,18 +288,21 @@ int live(Model &model, const Routes &routes, const Options &o) {
         if (stream.update(region,Clock::now())) redraw=true;
         if (armed && !session.gate().armed()) print_result(routes,session.gate().confirmed());
         if (redraw) {
-            ui = camera_view(region,routes,stream.scores(),o.threshold,View::Live,session.counts(),
+            ui = camera_view(region,routes,stream.scores(),session.camera_threshold(),View::Live,session.counts(),
                              0,model.has_features()?&profile:nullptr,zoom,ui,stream.view());
             redraw = false;
         } else draw_preview(ui,region);
         cv::imshow(title,ui);
         const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now()-start);
-        const int interval = session.gate().progress()>0 ? 32 : 50;
+        const int interval = session.gate().verifying() ? 32 : 50;
         int key = cv::waitKey(elapsed.count()>=interval ? 1 : interval-static_cast<int>(elapsed.count())) & 255;
         if (closed(title,key)) break;
-        if ((key==13 || key==10) && !profile.paused() && session.gate().armed()) {
+        if ((key==13 || key==10) && !profile.paused() && !stream.view().learning && session.gate().armed()) {
             stream.snapshot(region);
             print_result(routes,session.gate().armed()?Decision{}:session.gate().confirmed());
+        } else if ((key=='v' || key=='V') && !profile.paused() && model.has_features() &&
+                   routes.classes==8 && routes.name[3]=="vo") {
+            stream.learn_notebook(region);
         } else if (key==' ') {
             if (profile.paused()) stream.calibrate(region);
             else stream.next();

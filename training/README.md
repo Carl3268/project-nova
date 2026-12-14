@@ -1,4 +1,35 @@
-# Huấn luyện và đánh giá N.O.V.A. 1.10
+# Huấn luyện và đánh giá N.O.V.A. 1.11
+
+## Nhận biết bìa vở
+
+Bản 1.11 giữ nguyên bộ phân loại tám lớp của 1.10. Khi Giấy hoặc Sách dẫn đầu, một SVM tuyến tính dùng lại 2.432 đặc trưng để phân biệt bìa vở. [covers.py](covers.py) tạo 504 bìa ghép trên 42 phông có sẵn của tập học. Bìa có mảng sáng để viết tên, dải màu chéo, họa tiết hoặc mặt sau trơn. Mô hình học đối chiếu với 947 mẫu giấy và sách từ cùng quy trình huấn luyện. Không cần chạy thêm mạng trích đặc trưng. Những quyển sách có thiết kế tương tự vẫn có thể bị nhận nhầm.
+
+Dùng môi trường và thư mục `inputs` được mô tả ở phần 1.10 bên dưới. Lệnh này tạo một tệp mới.
+
+```bash
+python training/covers.py inputs cover-new.bin
+```
+
+Tệp [cover.bin](../model/cover.bin) chứa hệ số chặn và 2.432 hệ số Float32, dài 9.732 byte. SHA-256 là `09e897677478165e4334f7085dbe58fbd487156f04e8d7ccc4d6292c5253311b`. Để thử bộ phân loại gốc, sao chép thư mục model sang model-lop rồi bỏ cover.bin trong bản sao và chạy với `--model model-lop`.
+
+Khi biên SVM m lớn hơn −0,70, hệ số trộn là `min(0.97, sigmoid(14 × (m + 0.56)))`. Máy chuyển phần điểm tương ứng từ Giấy và Sách sang Vở rồi áp dụng hiệu chỉnh theo phòng nếu có. Hệ số này được chọn từ các thử nghiệm phát triển và chưa được hiệu chuẩn thành xác suất. Phím **V** ghi đặc trưng riêng trong RAM, không thay đổi trọng số đóng gói.
+
+## Xét chuỗi ảnh
+
+[Chương trình so sánh](../tests/replay_motion.cpp) tạo tối đa 8 khung cho mỗi ảnh, xoay tối đa 3 độ, dịch tối đa 4 pixel, phóng tối đa 4% và cộng hoặc trừ tối đa 4 đơn vị sáng. Cả hai quy tắc nhận cùng đầu ra mạng. Quy tắc 1.10 dùng điểm trước khi xét bìa và đếm số khung liên tiếp. Quy tắc 1.11 dùng điểm sau khi xét bìa và bỏ phiếu. Mỗi bên dừng khi đã chốt. Không kích hoạt C hoặc V. Cột khung bằng 0 khi không chốt.
+
+Sau khi dựng bộ đánh giá như phần dưới, chạy từ thư mục gốc trên Linux.
+
+```bash
+cmake --build build --target replay_motion
+./build/replay_motion du-lieu/test du-lieu/test-moi du-lieu/test-la eval-new/school eval-new/holdout eval-new/stress > motion.csv
+```
+
+Xem [498 lượt](motion-1.11.csv) và [bảng tổng hợp](../README.md#kiểm-tra-khi-hình-ảnh-dao-động). Trong 338 lượt có vật, số chốt đúng tăng từ 261 lên 286, số bỏ qua giảm từ 71 xuống 46 và số chốt nhầm vẫn là 6. Cả hai bản đều chốt nhầm một trong 160 cảnh cần bỏ qua. Các chuỗi được tạo từ ảnh tĩnh, bao gồm 160 ảnh ghép của bộ stress. Khi chỉ xét một ảnh ở ngưỡng 85%, kết quả 1.11 thay đổi ở 3/498 ảnh, đều là vở trong bộ ghép được chốt đúng thay vì bỏ qua hai lần và nhầm thành giấy một lần.
+
+Các ảnh và kết quả trên đã được xem khi chọn thuật toán. Chưa kiểm chứng bằng video trực tiếp hoặc trên các mẫu vở khác trong lớp học.
+
+## Mô hình gốc và số đo của 1.10
 
 Mô hình chạy trong ứng dụng nhận diện bút, giấy rời, vở và sách. Bốn nhãn nền trống, vật lạ, lon và vỏ bim bim vẫn được dùng để loại trừ. Tệp Teachable Machine gốc được giữ lại ở bảy lớp. Tám điểm của bản 1.10 đến từ bộ phân loại trong `model/school.bin`.
 

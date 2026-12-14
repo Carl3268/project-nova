@@ -62,7 +62,7 @@ Routes Routes::read(std::istream &labels, std::istream &bin_map) {
     return r;
 }
 
-Scores Routes::reorder(const Scores &raw) const {
+Scores Routes::reorder(const Scores &raw, float cover) const {
     Scores sorted{};
     float sum = 0;
     for (int i = 0; i < classes; ++i) {
@@ -73,6 +73,16 @@ Scores Routes::reorder(const Scores &raw) const {
     }
     if (std::abs(sum - 1.0f) > 0.02f)
         throw std::runtime_error("Tong diem khac 1. Hay xuat model voi dau ra softmax.");
+    // The secondary classifier only resolves a book/sheet versus notebook.
+    // Preserve the hidden classes, pen and all custom label maps.
+    const int top = strongest(sorted).bin;
+    if (classes==8 && name[2]=="giay" && name[3]=="vo" && name[4]=="sach" &&
+        (top==2 || top==4) && cover>0.f && cover<=1.f) {
+        const float transfer = cover * (sorted[2]+sorted[4]);
+        sorted[2] *= 1.f-cover;
+        sorted[4] *= 1.f-cover;
+        sorted[3] += transfer;
+    }
     return sorted;
 }
 
@@ -95,6 +105,7 @@ void Gate::reset_streak() {
     count_ = 0;
     sum_ = 0;
     strong_ = true;
+    voting_ = false;
 }
 
 int Gate::required() const {
@@ -106,7 +117,7 @@ int Gate::observe(Decision top, bool snapshot) {
     if (snapshot && !armed_) return 0;
     bool eligible = top.score >= threshold_ && top.score <= 1.001f &&
                     (armed_ ? (top.bin >= 1 && top.bin <= objects_) : top.bin == 0);
-    if (snapshot || !eligible || previous_ != top.bin) reset_streak();
+    if (voting_ || snapshot || !eligible || previous_ != top.bin) reset_streak();
     if (!eligible) return 0;
     previous_ = top.bin;
     ++count_;
@@ -121,4 +132,54 @@ int Gate::observe(Decision top, bool snapshot) {
     armed_ = !armed_;
     reset_streak();
     return accepted;
+}
+
+int Gate::vote(Scores &scores, float minimum) {
+    const auto latest = strongest(scores);
+    if (!armed_ || !adaptive_ || stable_frames_ != window)
+        return observe(latest);
+    if (!std::isfinite(minimum) || minimum <= .5f || minimum > 1.f)
+        throw std::invalid_argument("Sai nguong trung binh.");
+    // A background or rejected class is a scene boundary, never an outlier.
+    if (latest.bin < 1 || latest.bin > objects_) {
+        reset_streak();
+        return 0;
+    }
+    if (!voting_) reset_streak();
+    voting_ = true;
+    if (count_ == window) {
+        std::move(recent_.begin()+1, recent_.end(), recent_.begin());
+        --count_;
+    }
+    recent_[count_++] = scores;
+    const int id = latest.bin;
+    strong_ = true;
+    for (int i=std::max(0,count_-4); i<count_; ++i)
+        strong_ = strong_ && recent_[i][id] >= std::max(.90f,minimum);
+    const int n = std::min(count_,required());
+    scores.fill(0.f);
+    int wins = 0;
+    for (int i=count_-n; i<count_; ++i) {
+        wins += strongest(recent_[i]).bin == id;
+        for (int j=0; j<max_classes; ++j) scores[j] += recent_[i][j];
+    }
+    for (float &p : scores) p /= n;
+    // One noisy prediction is tolerated. Never confirm an older object
+    // while a different object is taking the lead.
+    if (n < required() || scores[id] < minimum || wins < n-1 ||
+        latest.score < .50f || strongest(recent_[count_-2]).bin != id) return 0;
+    // Printed covers can alternate between book and sheet as the webcam moves.
+    // For these two rivals, discount a volatile six-frame lead by one SD.
+    if (!strong_ && objects_==4 && (id==2 || id==4)) {
+        float variance = 0.f;
+        for (int i=0; i<n; ++i) {
+            const float deviation = recent_[i][id] - scores[id];
+            variance += deviation * deviation;
+        }
+        if (scores[id] - std::sqrt(variance/n) < minimum) return 0;
+    }
+    confirmed_ = {id, scores[id]};
+    armed_ = false;
+    reset_streak();
+    return id;
 }

@@ -53,6 +53,13 @@ int main() {
         check(eight.objects()==4 && eight.demo_frames()==9, "Four school objects");
         check(strongest(eight.reorder({0,0,0,0,0,0,0,1})).bin==4, "Book output");
         check(!five.visible(4) && !eight.visible(5) && eight.visible(4), "Hidden class range");
+        auto school=parse("but\ngiay\nvo\nsach\nempty\nother\ncan\nbag",
+            "0 empty\n1 but\n2 giay\n3 vo\n4 sach\n5 other\n6 can\n7 bag");
+        auto corrected=school.reorder({0,.2f,0,.75f,0,.05f},.9f);
+        check(strongest(corrected).bin==3 && corrected[5]==.05f,"cover preserves rejection");
+        check(school.reorder({1,0,0,0},1)[1]==1 && school.reorder({0,0,0,0,0,1},1)[5]==1,
+              "cover cannot override pen or hidden class");
+        check(eight.reorder({0,0,0,0,0,0,0,1},1)[4]==1,"custom mapping unchanged");
         Gate books(.85f,6,4,true,eight.objects());
         books.next();
         for (int id : {5,6,7}) check(!books.observe({id,1},true), "Never show hidden classes");

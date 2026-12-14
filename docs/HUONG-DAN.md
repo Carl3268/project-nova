@@ -119,11 +119,13 @@ Các bản từ 1.7 lấy đầu ra gộp của MobileNetV2 trong tệp TFLite v
 | Đọc ảnh | Cắt ô vuông ở giữa có cạnh bằng cạnh ngắn chia cho mức phóng. Webcam mặc định 1,5×, ảnh tĩnh 1×. Màn hình hiển thị đúng vùng được phân loại. |
 | Chuẩn hóa | Thu về RGB 224 × 224. MobileNetV2 dùng `pixel / 127.5 - 1`. DINOv2 dùng RGB chia 255, trừ trung bình và chia độ lệch chuẩn từng kênh. |
 | Tính điểm | Chuẩn hóa và ghép bốn nhóm đặc trưng, tính điểm tám lớp bằng hồi quy logistic đa lớp và softmax. Tra `labels.txt` và `bins.txt` để sắp xếp nhãn. |
+| Phân biệt bìa vở | Khi Giấy hoặc Sách dẫn đầu, mô hình tuyến tính trong `cover.bin` đánh giá đặc trưng vừa tính. Nếu thấy dấu hiệu bìa vở, máy chuyển một phần điểm của hai nhóm này sang Vở. Các lớp ẩn và Bút giữ nguyên điểm. |
+| Học nhanh bằng V | Nhấn V khi đang cầm vở, tối đa 3 góc gần nhất. Space mở lượt mới. Chỉ tăng điểm Vở khi mẫu tương tự, với độ tương đồng cosin trên 0,80. Nếu mẫu Giấy hoặc Sách lấy từ C cũng gần tương đương, máy giữ kết quả hiệu chỉnh theo phòng. |
 | Hiệu chỉnh tùy chọn | So độ tương đồng cosin với năm mẫu. Mẫu gần và tách rõ đối thủ mới có trọng số cao. Nếu mọi mẫu đều xa hoặc đồng điểm, giữ nguyên kết quả chung. Ngưỡng nhận nền nghiêm ngặt hơn ngưỡng vật. |
 | Lấy mẫu webcam | Chỉ xử lý một ảnh tại một thời điểm. Đang xác nhận thì khoảng cách tối thiểu giữa hai lần gửi ảnh là 60 ms. Khi chưa có chuỗi cần xác nhận, dùng 100 ms nếu cảnh thay đổi và 300 ms khi gần như đứng yên. Tốc độ thực phụ thuộc camera và CPU. |
-| Chốt tự động | Chốt khi một trong bốn nhãn hiển thị đứng đầu trong 4 khung liên tiếp đều đạt ít nhất 95%, hoặc đủ 6 khung liên tiếp đều đạt ít nhất 85%. Khi đổi nhãn hoặc không đạt ngưỡng, xét lại từ đầu. Điểm đã chốt là trung bình của chuỗi. |
-| Chốt thủ công | Enter chỉ xét khung đang hiển thị tại thời điểm nhấn phím. Kết quả từ khung cũ đang xử lý sẽ bị bỏ qua. Nếu chưa đủ tin cậy, không tăng bộ đếm. Ảnh tĩnh dùng cùng quy tắc một khung. |
-| Lượt sau | Sau khi chốt, máy giữ nguyên tên, điểm và ảnh nhỏ. Bốn khung nền trống liên tiếp đạt ngưỡng sẽ mở lượt tiếp theo và giữ kết quả trước tới khi chốt vật mới. Space chủ động xóa kết quả hiển thị và mở lượt mới. |
+| Chốt tự động | Trên webcam, máy chốt sớm khi cùng nhãn đạt ít nhất 90% trong 4 khung liên tiếp. Nếu chưa đạt, máy tính trung bình của từng nhãn trên 6 khung gần nhất. Nhãn được chọn phải dẫn đầu ít nhất 5 lần, gồm hai lần cuối, với điểm khung cuối từ 50% và trung bình từ 75%. Riêng Sách và Giấy, điểm trung bình trừ độ lệch chuẩn của 6 điểm cũng phải đạt 75%. Gặp nền hoặc nhãn ẩn thì xóa phiếu. Nếu chưa đủ bằng chứng, máy thay khung cũ nhất và xét lại. Bảng điểm hiển thị trung bình khi đang xét. |
+| Chốt thủ công | Enter chỉ xét khung đang hiển thị tại thời điểm nhấn phím, ngưỡng mặc định 85%. Kết quả từ khung cũ đang xử lý sẽ bị bỏ qua. Nếu chưa đủ tin cậy, không tăng bộ đếm. Ảnh tĩnh dùng cùng quy tắc một khung. |
+| Lượt sau | Sau khi chốt, máy giữ nguyên tên, điểm và ảnh nhỏ. Bốn khung nền trống liên tiếp đạt từ 85% sẽ mở lượt tiếp theo và giữ kết quả trước tới khi chốt vật mới. Space chủ động xóa kết quả hiển thị và mở lượt mới. |
 
 **Các lệnh dùng trong lớp** chạy từ thư mục gốc. Trong gói Windows có sẵn, thay `windows.cmd` bằng `Chay.cmd`. Trên Linux dùng `./build/phanloairac`.
 
@@ -140,7 +142,7 @@ Các bản từ 1.7 lấy đầu ra gộp của MobileNetV2 trong tệp TFLite v
 
 ## 5. Trình bày quy trình nhận diện
 
-Chạy **Demo**, rồi mở webcam và đưa từng món vào. Khi dòng **Đã chốt** xuất hiện, lấy vật ra để minh họa sự khác biệt giữa kết quả cố định phía trên và bốn thanh điểm đang thay đổi. Nhấn **Enter** để kiểm tra một khung riêng trong lượt mới. Với `--stable N`, máy yêu cầu đúng N khung đạt ngưỡng khi tự chốt và tắt cơ chế chốt nhanh. Muốn dùng số khung của bản 1.8, đặt `--stable 8 --empty 6`.
+Chạy **Demo**, rồi mở webcam và đưa từng món vào. Khi dòng **Đã chốt** xuất hiện, lấy vật ra để minh họa sự khác biệt giữa kết quả cố định phía trên và bốn thanh điểm đang thay đổi. Nhấn **Enter** để kiểm tra một khung riêng trong lượt mới. Với `--threshold P`, máy thay cả ngưỡng trung bình, ngưỡng cho một ảnh và ngưỡng nền bằng P. Chốt nhanh vẫn cần đạt ít nhất 90% và không thấp hơn P. Với `--stable N`, máy tắt bỏ phiếu và chốt nhanh, yêu cầu đúng N khung liên tiếp đạt ngưỡng từng ảnh. Chế độ Demo dùng ảnh lặp với quy tắc cũ để kiểm tra từng nhãn. Muốn dùng số khung của bản 1.8, đặt `--stable 8 --empty 6`.
 
 ## 6. Thay mô hình
 
@@ -218,7 +220,7 @@ Khi chạy `--image du-lieu/test/giay/trashnet-paper98.jpg`, bản 1.1 chọn đ
 | `PhanLoaiRac.tm`, `du-lieu/train/`, `du-lieu/test/`, `du-lieu/test-moi/` | Dự án huấn luyện, toàn bộ ảnh đã chuẩn bị và ảnh kiểm tra riêng. |
 | `windows/` | Menu chạy, hướng dẫn nhanh, cấu hình build OpenCV và mã đóng gói bản Windows. |
 | `docs/so-sanh.csv` | Kết quả và dấu vân tay SHA-256 cho 108 ảnh khi chạy từng phiên bản. |
-| `model/` | TFLite và TensorFlow.js của bản 1.6, DINOv2 và school.bin cho bản 1.10, nhãn, mã lớp và danh sách ảnh demo. |
+| `model/` | TFLite và TensorFlow.js của bản 1.6, DINOv2, school.bin và cover.bin cho bản 1.11, nhãn, mã lớp và danh sách ảnh demo. |
 | `du-lieu/nguon.csv`, `NOTICE.md`, `licenses/` | Nguồn từng ảnh, phép biến đổi, nguồn trọng số và các giấy phép. |
 
 ### Cách huấn luyện bản 1.1

@@ -33,4 +33,18 @@ int main() {
     expect(c.active() && !c.paused() && c.adjust(v[1],base)[1]>.99f);
     c.reset();
     expect(!c.active() && !c.paused() && c.adjust(v[1],base)==base);
+
+    Calibration quick(4);
+    Scores book{0,0,.02f,0,.98f}, sheet{0,0,.95f,.05f}, pen{0,1}, hidden{0,0,0,0,0,1};
+    quick.remember(v[0]);
+    expect(quick.adjust(v[0],book)[3]>.95f && quick.adjust(v[0],sheet)[3]>.95f);
+    expect(quick.adjust(v[1],book)==book && quick.adjust(v[0],pen)==pen);
+    expect(quick.adjust(v[0],hidden)==hidden);
+    quick.remember(v[1]);
+    quick.remember(v[2]);
+    quick.remember(v[3]);
+    expect(quick.notebooks()==3 && quick.adjust(v[0],book)==book);
+    expect(quick.adjust(v[3],book)[3]>.95f);
+    quick.reset();
+    expect(quick.notebooks()==0 && quick.adjust(v[3],book)==book);
 }

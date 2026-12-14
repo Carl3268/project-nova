@@ -24,7 +24,7 @@ file(COPY "${root}/LICENSE" "${root}/NOTICE.md" "${CMAKE_CURRENT_LIST_DIR}/Chay.
           "${CMAKE_CURRENT_LIST_DIR}/BAT-DAU.txt" DESTINATION "${DEST}")
 file(COPY "${root}/du-lieu/test" "${root}/du-lieu/test-moi" "${root}/du-lieu/test-la" "${root}/du-lieu/nguon.csv"
      DESTINATION "${DEST}/du-lieu")
-foreach(f IN ITEMS model_unquant.tflite labels.txt bins.txt demo.txt school.bin dinov2.xml
+foreach(f IN ITEMS model_unquant.tflite labels.txt bins.txt demo.txt school.bin cover.bin dinov2.xml
                    dinov2.bin.00 dinov2.bin.01 dinov2.bin.02 dinov2.bin.03 dinov2.bin.04)
   file(COPY "${root}/model/${f}" DESTINATION "${DEST}/model")
 endforeach()

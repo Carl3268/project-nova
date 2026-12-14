@@ -10,7 +10,8 @@ class Model {
     Model &operator=(const Model &) = delete;
     static constexpr int feature_count=2432;
     bool has_features() const;
-    void predict(const float *rgb, float *scores, float *features=nullptr);
+    // Returns the optional exercise-cover weight, independently of label order.
+    float predict(const float *rgb, float *scores, float *features=nullptr);
 
   private:
     struct Impl;

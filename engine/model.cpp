@@ -46,6 +46,7 @@ struct Model::Impl {
     ov::InferRequest request, dino;
     bool hybrid = false;
     std::vector<std::array<float, dims+1>> head;
+    std::vector<float> cover;
 
     std::shared_ptr<ov::Model> read_backbone(ov::Core &core, const fs::path &dir) {
         constexpr std::size_t bytes = 44111828, chunk = 9000000;
@@ -70,6 +71,12 @@ struct Model::Impl {
     void load_school(ov::Core &core, const fs::path &dir, int classes) {
         head.resize(classes);
         read_exact(dir/"school.bin", head.data(), head.size()*sizeof(head[0]));
+        if (classes==8 && fs::exists(dir/"cover.bin")) {
+            cover.resize(dims+1);
+            read_exact(dir/"cover.bin", cover.data(), cover.size()*sizeof(float));
+            for (float c : cover)
+                if (!std::isfinite(c)) throw std::runtime_error("Sai he so cover.bin");
+        }
         auto net = read_backbone(core, dir);
         if (net->inputs().size()!=1 || net->outputs().size()!=1 ||
             net->input().get_shape()!=ov::Shape{1,3,224,224} ||
@@ -153,17 +160,25 @@ Model::Model(const char *path, int classes) : impl_(std::make_unique<Impl>()) {
 Model::~Model() = default;
 bool Model::has_features() const { return impl_->hybrid; }
 
-void Model::predict(const float *rgb, float *scores, float *features) {
+float Model::predict(const float *rgb, float *scores, float *features) {
     auto input = impl_->request.get_input_tensor();
     std::copy_n(rgb, input.get_size(), input.data<float>());
     impl_->request.infer();
     auto output = impl_->request.get_output_tensor();
     if (!impl_->hybrid) {
         std::copy_n(output.data<float>(), output.get_size(), scores);
-        return;
+        return 0.f;
     }
     std::array<float,dims> scratch;
     if (!features) features=scratch.data();
     std::copy_n(output.data<float>(), mobile, features);
     impl_->predict_school(rgb,scores,features);
+
+    // The SVM uses exactly the same normalized features. Its margin is a
+    // blending weight, not a calibrated probability. Ignore weak matches.
+    const auto &w = impl_->cover;
+    if (w.empty()) return 0.f;
+    const float margin = std::inner_product(features, features+dims, w.begin()+1, w[0]);
+    if (margin <= -.70f) return 0.f;
+    return std::min(.97f, 1.f/(1.f+std::exp(-14.f*(margin+.56f))));
 }

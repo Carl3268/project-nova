@@ -1,6 +1,6 @@
 # Tạo và kiểm tra NOVA.exe
 
-Chỉ cần chạy thử? Tải [NOVA.exe cho Windows x64](https://github.com/Carl3268/project-nova/releases/download/v1.10.0/NOVA.exe) và mở **Demo**. Phần dưới dành cho người muốn tạo lại ứng dụng hoặc kiểm tra cách phát hành.
+Chỉ cần chạy thử? Tải [NOVA.exe cho Windows x64](https://github.com/Carl3268/project-nova/releases/download/v1.11.0/NOVA.exe) và mở **Demo**. Phần dưới dành cho người muốn tạo lại ứng dụng hoặc kiểm tra cách phát hành.
 
 ## Biên dịch từ mã nguồn
 

@@ -52,7 +52,7 @@ def collect(runtime):
         add(name, src='windows/' + name)
         add('windows/' + name)
     for name in ('bins.txt', 'labels.txt', 'demo.txt', 'model_unquant.tflite',
-                 'school.bin', 'dinov2.xml', *(f'dinov2.bin.0{i}' for i in range(5))):
+                 'school.bin', 'cover.bin', 'dinov2.xml', *(f'dinov2.bin.0{i}' for i in range(5))):
         add('model/' + name, run=True)
     with (ROOT / 'du-lieu/nguon.csv').open(encoding='utf-8-sig', newline='') as data:
         for row in csv.DictReader(data):

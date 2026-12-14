@@ -8,7 +8,7 @@
 #include <numeric>
 #include <stdexcept>
 
-// A profile contains at most five unit vectors. Nothing is written to disk.
+// Room calibration and up to three recent notebook views stay in RAM.
 class Calibration {
   public:
     using Features = std::array<float, Model::feature_count>;
@@ -32,6 +32,8 @@ class Calibration {
         ready_ = duplicate_ = false;
         pending_ = {};
         samples_ = {};
+        notebook_ = {};
+        used_ = cursor_ = 0;
     }
     // Capture background and each visible class in display order, then
     // wait for the user to remove the last sample before counting.
@@ -54,7 +56,30 @@ class Calibration {
             ready_ = true;
         }
     }
+    int notebooks() const { return used_; }
+    void remember(const Features &features) {
+        notebook_[cursor_] = features;
+        cursor_ = (cursor_+1) % capacity;
+        used_ = std::min(capacity,used_+1);
+    }
     Scores adjust(const Features &features, Scores scores) const {
+        scores = adjust_room(features,scores);
+        if (!used_ || paused()) return scores;
+        int id = static_cast<int>(std::max_element(scores.begin(),scores.end())-scores.begin());
+        if (size_!=5 || id<2 || id>4) return scores;
+        float match=0.f;
+        for (int i=0; i<used_; ++i)
+            match=std::max(match,similarity(features,notebook_[i]));
+        if (match <= .80f) return scores;
+        if (ready_ && id!=3 && similarity(features,samples_[id]) >= match-.015f) return scores;
+        const float weight = std::clamp((match-.80f)/.10f,0.f,.97f);
+        scores[3] += weight*(scores[2]+scores[4]);
+        scores[2] *= 1.f-weight;
+        scores[4] *= 1.f-weight;
+        return scores;
+    }
+  private:
+    Scores adjust_room(const Features &features, Scores scores) const {
         if (!ready_ || paused()) return scores;
         std::array<float,max_objects+1> local{};
         auto end = local.begin() + size_;
@@ -79,11 +104,13 @@ class Calibration {
         for (int i=0; i<size_; ++i) scores[i]+=strength*local[i]/total;
         return scores;
     }
-  private:
     static float similarity(const Features &x, const Features &y) {
         return std::inner_product(x.begin(),x.end(),y.begin(),0.f);
     }
     std::array<Features,max_objects+1> samples_{}, pending_{};
+    static constexpr int capacity=3;
+    std::array<Features,capacity> notebook_{};
+    int used_=0, cursor_=0;
     int size_;
     int step_ = -1;
     bool ready_ = false, duplicate_ = false;

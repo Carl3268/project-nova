@@ -128,6 +128,22 @@ int main() {
             for (const auto &line:log)
                 check(line.find("hidden")==std::string::npos,"no hidden names");
         }
+        {
+            Routes routes{};
+            routes.classes=8;
+            routes.name={"empty","but","giay","vo","sach","other","can","bag"};
+            Session s(routes,Run::Webcam,.85f,6,4,root,true,.75f);
+            Scores mid{0,0,.22f,.78f};
+            check(!s.observe_camera(mid,true),"Enter needs 85 percent");
+            for (int i=1;i<=6;++i) {
+                auto vote=mid;
+                check(s.observe_camera(vote,false)==(i==6?3:0),"rolling notebook");
+            }
+            auto log=rows(s);
+            check(log.size()==2 && log[0].find(",0.850000,,tu_choi")!=std::string::npos &&
+                  log[1].find(",0.750000,3,da_nhan_dien")!=std::string::npos,"different CSV limits");
+            check(!s.observe_camera(mid,true) && rows(s).size()==2,"snapshot respects lock");
+        }
         std::ostringstream cell;
         csv_text(cell, " =a,\"b\"");
         check(cell.str() == "\"' =a,\"\"b\"\"\"", "quote and neutralize formulas");

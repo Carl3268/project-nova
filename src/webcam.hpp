@@ -17,10 +17,10 @@ class Webcam {
     // Present the latest frame. A finished prediction contributes just one vote.
     bool update(const cv::Mat &region, Clock::time_point now) {
         submitted_=false;
-        if (profile_.paused()) return false;
+        if (profile_.paused() || view_.learning) return false;
         auto ready=worker_.take();
         if (ready) apply(*ready,false);
-        if (worker_.idle() && sampler_.due(region,session_.gate().progress()>0,now))
+        if (worker_.idle() && sampler_.due(region,session_.gate().verifying(),now))
             submitted_=worker_.submit(region);
         if (view_.declined && now>=noticeEnd_) {
             view_.declined=false;
@@ -30,7 +30,7 @@ class Webcam {
     }
 
     void snapshot(const cv::Mat &region) {
-        if (profile_.paused() || !session_.gate().armed()) return;
+        if (profile_.paused() || view_.learning || !session_.gate().armed()) return;
         // If the outstanding job belongs to an older preview, discard it.
         // The frame visible at the keypress is the only one allowed to vote.
         if (!submitted_) {
@@ -53,12 +53,26 @@ class Webcam {
         }
     }
 
+    // V learns a view without adding a vote. Wait for Space so the sample
+    // used to teach the profile is not immediately counted as a new item.
+    void learn_notebook(const cv::Mat &region) {
+        if (profile_.paused()) return;
+        next();
+        worker_.submit(region);
+        auto shot=worker_.take(true).value();
+        const int id=strongest(shot.scores).bin;
+        view_.learning=true;
+        view_.sample_failed=id<2 || id>4;
+        if (!view_.sample_failed) profile_.remember(shot.features);
+    }
+
     void next() {
         worker_.take(true);
         session_.next();
         sampler_.reset();
         scores_={};
         view_.thumbnail.release();
+        view_.learning=view_.sample_failed=false;
         view_.declined=false;
         submitted_=false;
     }
@@ -66,7 +80,7 @@ class Webcam {
   private:
     void apply(const FrameWorker::Reading &frame, bool snapshot) {
         scores_=profile_.adjust(frame.features,frame.scores);
-        if (session_.observe(strongest(scores_),snapshot)) {
+        if (session_.observe_camera(scores_,snapshot)) {
             cv::resize(frame.image,view_.thumbnail,{80,80},0,0,cv::INTER_AREA);
             view_.declined=false;
         } else if (snapshot) {

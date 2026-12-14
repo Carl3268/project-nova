@@ -13,10 +13,12 @@ enum class Run { Demo, Webcam, Image };
 class Session {
   public:
     Session(const Routes &routes, Run run, float threshold, int stable, int empty,
-            const std::filesystem::path &directory = {}, bool adaptive = false);
+            const std::filesystem::path &directory = {}, bool adaptive = false, float mean_threshold = 0.f);
     Session(const Session &) = delete;
     Session &operator=(const Session &) = delete;
     int observe(Decision top, bool snapshot = false);
+    int observe_camera(Scores &scores, bool snapshot);
+    float camera_threshold() const { return mean_ > 0 ? mean_ : threshold_; }
     void next();
     void stop();
     const Gate &gate() const { return gate_; }
@@ -30,7 +32,7 @@ class Session {
     };
     const Routes &routes_;
     Run run_;
-    float threshold_;
+    float threshold_, mean_;
     int stable_, empty_;
     Gate gate_;
     Counts counts_{};
@@ -38,5 +40,6 @@ class Session {
     std::optional<Item> rejected_;
     std::filesystem::path file_;
     std::ofstream log_;
-    void record(const Item &item, const char *result);
+    int finish(Decision top, bool snapshot, bool ready, int bin);
+    void record(const Item &item, const char *result, float limit);
 };

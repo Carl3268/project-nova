@@ -6,7 +6,7 @@ powershell.exe -NoLogo -NoProfile -Command ^
   "$folder = $env:NOVA_DEST;" ^
   "$target = Join-Path $folder 'NOVA.exe';" ^
   "$temp = Join-Path $folder ([IO.Path]::GetRandomFileName());" ^
-  "$base = 'https://github.com/Carl3268/project-nova/releases/download/v1.10.0/';" ^
+  "$base = 'https://github.com/Carl3268/project-nova/releases/download/v1.11.0/';" ^
   "try {" ^
   "  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12;" ^
   "  $client = New-Object Net.WebClient;" ^
@@ -17,7 +17,7 @@ powershell.exe -NoLogo -NoProfile -Command ^
   "    if ((Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -eq $hash) { Write-Host 'NOVA.exe da san sang.'; exit 0 }" ^
   "    throw 'Da co NOVA.exe khac. Doi ten tep cu truoc khi tai ban moi.';" ^
   "  }" ^
-  "  Write-Host 'Dang tai NOVA 1.10.0 tu GitHub Releases...';" ^
+  "  Write-Host 'Dang tai NOVA 1.11.0 tu GitHub Releases...';" ^
   "  $client.DownloadFile($base + 'NOVA.exe',$temp);" ^
   "  if ((Get-FileHash -LiteralPath $temp -Algorithm SHA256).Hash -ne $hash) { throw 'Sai SHA-256.' };" ^
   "  [IO.File]::Move($temp,$target);" ^

@@ -327,7 +327,7 @@ void start(int id) {
         return launch(L"--collect NOVA-mau "+std::to_wstring(index),pictures);
     }
     wstring args=L"--camera "+std::to_wstring(index);
-    setText(Output,L"Giữ vật ở giữa để tự chốt, hoặc nhấn Enter khi ảnh rõ. Space chuyển lượt. Z đổi khung. C hiệu chỉnh theo phòng.");
+    setText(Output,L"Giữ vật ở giữa để tự chốt, hoặc nhấn Enter khi ảnh rõ. V học bìa vở. Space chuyển lượt. Z đổi khung. C hiệu chỉnh theo phòng.");
     launch(args+logging);
 }
 INT_PTR CALLBACK handler(HWND hwnd,UINT msg,WPARAM wp,LPARAM) {

@@ -49,8 +49,9 @@ void csv_text(std::ostream &out, const std::string &value) {
 }
 
 Session::Session(const Routes &routes, Run run, float threshold, int stable, int empty,
-                 const fs::path &directory, bool adaptive)
-    : routes_(routes), run_(run), threshold_(threshold), stable_(stable), empty_(empty),
+                 const fs::path &directory, bool adaptive, float mean_threshold)
+    : routes_(routes), run_(run), threshold_(threshold),
+      mean_(run==Run::Webcam && adaptive && stable==6 ? mean_threshold : 0.f), stable_(stable), empty_(empty),
       gate_(threshold, stable, empty, adaptive, routes.objects()) {
     if (run == Run::Webcam) gate_.next();
     if (directory.empty()) return;
@@ -82,21 +83,34 @@ int Session::observe(Decision top, bool snapshot) {
     }
     const bool ready = gate_.armed();
     if (snapshot && !ready) return 0;
-    int bin = gate_.observe(top,snapshot);
+    return finish(top,snapshot,ready,gate_.observe(top,snapshot));
+}
+
+int Session::observe_camera(Scores &scores, bool snapshot) {
+    if (snapshot || mean_==0.f) return observe(strongest(scores),snapshot);
+    const bool ready = gate_.armed();
+    const int bin = gate_.vote(scores,mean_);
+    return finish(strongest(scores),false,ready,bin);
+}
+
+int Session::finish(Decision top, bool snapshot, bool ready, int bin) {
+    const float limit = snapshot ? threshold_ : camera_threshold();
     if (bin || snapshot) {
         // Both the display and the journal read the same frozen result.
         rejected_.reset();
         uncertain_ = clear_ = 0;
         if (bin) {
             ++counts_[bin];
-            record(Item{gate_.confirmed()}, "da_nhan_dien");
+            record(Item{gate_.confirmed()}, "da_nhan_dien",limit);
         } else {
-            record(Item{top}, "tu_choi");
+            record(Item{top}, "tu_choi",limit);
         }
     } else if (ready && log_.is_open()) {
-        const bool uncertain = top.bin > routes_.objects() || top.score < threshold_;
+        const bool uncertain = top.bin > routes_.objects() || top.score < limit ||
+                               (gate_.averaging() && !gate_.verifying());
         if (!uncertain) uncertain_ = 0;
-        else if (!rejected_ && ++uncertain_ >= stable_) rejected_ = Item{top};
+        else if (!rejected_ && (++uncertain_ >= stable_ ||
+                 (gate_.averaging() && !gate_.verifying()))) rejected_ = Item{top};
         if (rejected_ && top.bin == 0 && top.score >= threshold_) {
             if (++clear_ >= empty_) stop();
         } else clear_ = 0;
@@ -113,17 +127,17 @@ void Session::stop() {
     if (rejected_) {
         auto item = *rejected_;
         rejected_.reset();
-        record(item, "tu_choi");
+        record(item, "tu_choi",camera_threshold());
     }
     uncertain_ = clear_ = 0;
 }
 
-void Session::record(const Item &item, const char *result) {
+void Session::record(const Item &item, const char *result, float limit) {
     if (!log_.is_open()) return;
     log_ << ++index_ << ',' << utc(item.when, "%Y-%m-%dT%H:%M:%SZ") << ',' << mode(run_) << ',';
     csv_text(log_, routes_.visible(item.top.bin) ? routes_.name.at(item.top.bin) : "chua_nhan_dien");
-    log_ << ',' << std::fixed << std::setprecision(6) << item.top.score << ',' << threshold_ << ',';
-    if (item.top.score >= threshold_ && routes_.visible(item.top.bin))
+    log_ << ',' << std::fixed << std::setprecision(6) << item.top.score << ',' << limit << ',';
+    if (std::string(result)=="da_nhan_dien")
         log_ << item.top.bin;
     log_ << ',' << result;
     for (int bin = 1; bin <= routes_.objects(); ++bin) log_ << ',' << counts_[bin];

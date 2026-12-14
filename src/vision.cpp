@@ -29,8 +29,8 @@ Scores classify(Model &model, const Routes &routes, const cv::Mat &input, float 
     cv::Mat normalized;
     rgb.convertTo(normalized, CV_32FC3, 1.0 / 127.5, -1.0);
     Scores raw{};
-    model.predict(normalized.ptr<float>(), raw.data(), features);
-    return routes.reorder(raw);
+    const float cover = model.predict(normalized.ptr<float>(), raw.data(), features);
+    return routes.reorder(raw,cover);
 }
 
 #ifdef _WIN32
@@ -161,6 +161,22 @@ cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &sc
 
     draw_preview(ui,frame);
     cv::rectangle(ui,{522,82,456,480},paper,cv::FILLED);
+    if (profile && result.learning) {
+        cv::rectangle(ui,{522,82,456,5},teal,cv::FILLED);
+        text(ui,vi("HỌC NHANH  /  VỞ","HOC NHANH  /  VO"),546,127,16,teal,404,true);
+        text(ui,result.sample_failed ? vi("Thử lại gần hơn","Thu lai gan hon") :
+             vi("Đã nhớ bìa vở","Da nho bia vo"),546,185,31,ink,406,true);
+        text(ui,vi("Số góc đã nhớ   ","So goc da nho   ")+std::to_string(profile->notebooks())+" / 3",
+             546,232,18,muted,406);
+        text(ui,vi("V     Thêm góc khác hoặc mặt sau","V     Them goc khac hoac mat sau"),546,298,19,ink,406,true);
+        text(ui,vi("Space     Bắt đầu nhận diện","Space     Bat dau nhan dien"),546,342,19,teal,406,true);
+        cv::line(ui,{546,407},{953,407},Color(235,232,228));
+        text(ui,vi("Máy nhớ 3 góc mới nhất trong phiên.","May nho 3 goc moi nhat trong phien."),546,447,17,muted,406);
+        text(ui,vi("Tạm dừng đếm. Không lưu ảnh.","Tam dung dem. Khong luu anh."),546,482,17,muted,406);
+        text(ui,vi("R   Xóa các mẫu","R   Xoa cac mau"),22,585,16,ink,760);
+        text(ui,vi("Q / Esc   Thoát","Q / Esc   Thoat"),828,585,16,muted,158);
+        return ui;
+    }
     if (profile && profile->paused()) {
         const int stage = profile->step();
         const bool done = profile->complete();
@@ -224,13 +240,16 @@ cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &sc
     std::string state;
     if (photo) state=vi("Điểm trên ảnh","Diem tren anh");
     else if (result.declined) state=vi("Chưa đủ tin cậy. Thử lại.","Chua du tin cay. Thu lai.");
+    else if (armed && gate->averaging() && !gate->verifying())
+        state=vi("Chưa rõ. Thử đổi góc.","Chua ro. Thu doi goc.");
     else if (armed && gate->progress()>0 && !unsure) {
         state=vi("Đang xét  ","Dang xet  ")+friendly(routes.name[best.bin])+
               "   "+std::to_string(gate->progress())+" / "+std::to_string(gate->required());
-    } else if (armed) state=vi("Điểm trực tiếp","Diem truc tiep");
+    } else if (armed && gate->averaging()) state=vi("Đang so các khung","Dang so cac khung");
+    else if (armed) state=vi("Điểm trực tiếp","Diem truc tiep");
     else state=vi("Đang chờ lấy vật ra","Dang cho lay vat ra");
     text(ui,state,546,226,16,ink,257,true);
-    text(ui,vi("Ngưỡng  ","Nguong  ")+percent(threshold),815,226,15,muted,146);
+    text(ui,(view==View::Live ? vi("Tự chốt  ","Tu chot  ") : vi("Ngưỡng  ","Nguong  "))+percent(threshold),815,226,15,muted,146);
     for (int bin=1;bin<=routes.objects();++bin) {
         int y=254+(bin-1)*(routes.objects()==4 ? 40 : 53);
         text(ui,friendly(routes.name[bin]),546,y,17,ink,280,bin==best.bin);
@@ -240,10 +259,15 @@ cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &sc
         if (width) cv::rectangle(ui,{546,y+13,width,7},colors[bin],cv::FILLED);
     }
     if (view==View::Live) {
-        std::string tools=vi("Z  Đổi khung","Z  Doi khung");
-        if (profile)
-            tools += profile->active() ? vi("     Đã hiệu chỉnh    R  Xóa mẫu","     Da hieu chinh    R  Xoa mau")
-                                       : vi("     C  Hiệu chỉnh theo phòng","     C  Hieu chinh theo phong");
+        std::string tools=vi("Z  Zoom","Z  Zoom");
+        if (profile) {
+            if (routes.classes==8 && routes.name[3]=="vo")
+                tools += vi("     V  Học bìa vở","     V  Hoc bia vo");
+            tools += profile->active() ? vi("     C  Đã chỉnh","     C  Da chinh")
+                                       : vi("     C  Hiệu chỉnh","     C  Hieu chinh");
+            if (profile->active() || profile->notebooks())
+                tools += vi("     R  Xóa","     R  Xoa");
+        }
         text(ui,tools,546,421,16,teal,408,true);
     }
     cv::line(ui,{546,449},{953,449},Color(235,232,228));
@@ -260,9 +284,10 @@ cv::Mat camera_view(const cv::Mat &frame, const Routes &routes, const Scores &sc
             text(ui,std::to_string(counts[i]),pos,533,23,colors[i],99,true);
         }
     }
+    const auto single = percent(gate ? gate->single_threshold() : threshold);
     auto hint = view==View::Live ?
-        (armed ? vi("Giữ yên để tự chốt  •  Enter  Chốt khung hiện tại  •  Space  Lượt mới",
-                    "Giu yen de tu chot   /   Enter  Chot khung hien tai   /   Space  Luot moi") :
+        (armed ? vi("Giữ yên để tự chốt  •  Enter  Xét một khung từ ","Giu yen de tu chot  /  Enter  Xet mot khung tu ")+
+                    single+vi("  •  Space  Lượt mới","  /  Space  Luot moi") :
                  vi("Đã chốt. Lấy vật ra hoặc nhấn Space để bắt đầu lượt mới.",
                     "Da chot. Lay vat ra hoac nhan Space de bat dau luot moi.")) :
         view==View::Demo ? vi("Đang nhận diện chuỗi ảnh mẫu","Dang nhan dien chuoi anh mau") :
